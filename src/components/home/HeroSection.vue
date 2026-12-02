@@ -235,26 +235,18 @@ const scrollToEsencia = () => {
         >
           <!-- Subtle top scrim so straddling text/subtitle stays readable without hiding the image -->
           <div
-            class="absolute inset-x-0 top-0 h-32 sm:h-40 bg-gradient-to-b from-[#0e2a2b]/75 via-[#0e2a2b]/30 to-transparent z-10 pointer-events-none"
+            class="absolute inset-x-0 top-0 h-24 sm:h-28 bg-gradient-to-b from-[#0e2a2b]/70 via-[#0e2a2b]/25 to-transparent z-10 pointer-events-none"
           ></div>
 
-          <!-- Compact Subtitle & Outline Pill CTA tucked right under the headline -->
+          <!-- Compact Subtitle tucked right under the headline -->
           <div
-            class="absolute inset-x-0 top-5 sm:top-8 z-20 px-6 flex flex-col items-center gap-3 pointer-events-none"
+            class="absolute inset-x-0 top-5 sm:top-7 z-20 px-6 flex flex-col items-center pointer-events-none"
           >
             <p
               class="max-w-xl text-xs sm:text-sm md:text-base text-white/95 font-semibold tracking-wide uppercase drop-shadow"
             >
               Viviendo la fe en el Espíritu Santo para todos, en todo lugar
             </p>
-            <button
-              type="button"
-              @click="scrollToEsencia"
-              class="pointer-events-auto inline-flex items-center gap-1.5 px-6 py-2 rounded-[9999px] border border-white/80 bg-[#133738]/40 hover:bg-white hover:text-[#1B4D4F] text-white backdrop-blur-md font-headline text-[11px] font-extrabold tracking-widest uppercase smooth-transition active:scale-95 cursor-pointer shadow-md"
-            >
-              <span>Conócenos</span>
-              <span class="material-symbols-outlined text-sm">expand_more</span>
-            </button>
           </div>
 
           <!-- Smooth Shimmer Overlay (stays visible until the first banner image actually finishes loading, preventing layout jump) -->

@@ -10,19 +10,27 @@ const foundations = [
     icon: 'explore',
     iconBg: 'bg-[#1b4d4f] text-white',
     title: 'Misión',
-    desc: 'Evangelizar a través del anuncio vivo del Kerigma, propiciando un encuentro personal, transformador y duradero con Jesucristo.'
+    paragraphs: [
+      'Somos Resucitados, una comunidad de fe que vive bajo la fuerza transformadora del Espíritu Santo, cimentada en la espiritualidad de la Renovación Católica Carismática; comprometidos a caminar juntos como hermanos, cultivando una experiencia viva del amor de Dios que toca todas las dimensiones del ser humano.',
+      'A través del acompañamiento fraterno, alegría auténtica y esperanza que abraza, buscamos renovar corazones, restaurar vidas y ser testigos del poder de Cristo Resucitado en el mundo de hoy.'
+    ]
   },
   {
     icon: 'visibility',
     iconBg: 'bg-[#007681] text-white',
     title: 'Visión',
-    desc: 'Ser una comunidad viva de formación para jóvenes y profesionales consagrados y comprometidos con el prójimo y la justicia social.'
+    paragraphs: [
+      'Para el 2030, Resucitados será una comunidad sólida y vibrante dentro de la Renovación Católica Carismática, reconocida por su capacidad de acoger y abrazar todas las realidades humanas. Seremos un espacio de fraternidad genuina, formación integral y servicio comprometido, donde el amor de Dios se manifieste como fuerza viva que transforma vidas.',
+      'Nuestra presencia se extenderá con impacto profundo y auténtico por todo el Área Metropolitana del Valle de Aburrá, llevando esperanza, unidad y renovación a cada rincón, y siendo luz en medio de los desafíos de nuestro tiempo.'
+    ]
   },
   {
     icon: 'favorite',
     iconBg: 'bg-[#d49e35] text-[#1b1c1c]',
     title: 'Valores',
-    desc: 'Integridad de corazón, Unidad en la diversidad carismática, Humildad activa y alegría fraterna que brota de la Resurrección.'
+    paragraphs: [
+      'Integridad de corazón, Unidad en la diversidad carismática, Humildad activa y alegría fraterna que brota de la Resurrección.'
+    ]
   }
 ]
 </script>
@@ -114,9 +122,15 @@ const foundations = [
             <h4 class="font-headline font-black text-xl text-[#1b4d4f] uppercase tracking-tight mb-3">
               {{ item.title }}
             </h4>
-            <p class="text-[#1b1c1c]/75 text-sm leading-relaxed">
-              {{ item.desc }}
-            </p>
+            <div class="space-y-3">
+              <p
+                v-for="(paragraph, pIdx) in item.paragraphs"
+                :key="pIdx"
+                class="text-[#1b1c1c]/75 text-sm leading-relaxed"
+              >
+                {{ paragraph }}
+              </p>
+            </div>
           </div>
         </div>
       </div>
