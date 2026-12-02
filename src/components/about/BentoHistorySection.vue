@@ -1,6 +1,9 @@
 <script setup lang="ts">
+const startYear = 2023
+const yearsOfGrace = Math.max(1, new Date().getFullYear() - startYear)
+
 const stats = [
-  { value: '3+', label: 'Años de gracia', spanFullOnMobile: false },
+  { value: `${yearsOfGrace}+`, label: 'Años de gracia', spanFullOnMobile: false },
   { value: '60+', label: 'Familias unidas', spanFullOnMobile: false },
   { value: '1', label: 'Mismo Señor', spanFullOnMobile: true }
 ]
@@ -43,7 +46,7 @@ const foundations = [
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
         <div v-reveal="{ direction: 'left', delay: 100 }" class="lg:col-span-7 space-y-6">
           <span class="inline-block font-headline text-[#006972] text-xs font-black uppercase tracking-[0.2em]">
-            Nuestra Trayectoria • Desde 1998
+            Nuestra Trayectoria • Desde 2023
           </span>
 
           <h2 class="font-headline font-extrabold text-3xl sm:text-5xl text-[#1b4d4f] uppercase tracking-tight">
