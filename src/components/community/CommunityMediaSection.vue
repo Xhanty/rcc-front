@@ -302,7 +302,7 @@ onMounted(() => {
                     >
                       {{ post.title }}
                     </h3>
-                    <p v-if="post.description" class="text-sm text-[#404848] leading-relaxed">
+                    <p v-if="post.description" class="text-sm text-[#404848] leading-relaxed text-justify">
                       {{ post.description }}
                     </p>
                   </div>
@@ -465,7 +465,7 @@ onMounted(() => {
                     </h3>
                     <p
                       v-if="post.description || (getItemPosts(item).length === 1 && item.description)"
-                      class="text-sm text-white/80 leading-relaxed"
+                      class="text-sm text-white/80 leading-relaxed text-justify"
                     >
                       {{ post.description || item.description }}
                     </p>
@@ -619,7 +619,7 @@ onMounted(() => {
                     </h3>
                     <p
                       v-if="post.description"
-                      class="text-sm text-white/75 leading-relaxed"
+                      class="text-sm text-white/75 leading-relaxed text-justify"
                     >
                       {{ post.description }}
                     </p>
@@ -635,7 +635,7 @@ onMounted(() => {
                 <h3 class="font-headline text-xl font-extrabold text-white">
                   {{ item.title || '@resucitadosrcc' }}
                 </h3>
-                <p v-if="item.description" class="text-sm text-white/80 mt-1.5 leading-relaxed">
+                <p v-if="item.description" class="text-sm text-white/80 mt-1.5 leading-relaxed text-justify">
                   {{ item.description }}
                 </p>
               </div>
@@ -712,7 +712,7 @@ onMounted(() => {
                 <h3 class="font-headline text-xl sm:text-2xl font-extrabold text-white">
                   {{ item.title || 'Resucitados RCC' }}
                 </h3>
-                <p v-if="item.description" class="text-sm text-white/80 leading-relaxed">
+                <p v-if="item.description" class="text-sm text-white/80 leading-relaxed text-justify">
                   {{ item.description }}
                 </p>
               </div>

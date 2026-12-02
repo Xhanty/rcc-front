@@ -98,7 +98,7 @@ const scrollToBlock = (id: string) => {
         </h1>
         <p
           v-reveal="{ direction: 'up', delay: 170 }"
-          class="text-base sm:text-lg text-white/80 max-w-2xl leading-relaxed"
+          class="text-base sm:text-lg text-white/80 max-w-2xl leading-relaxed text-justify"
         >
           Anuncios oficiales, encuestas comunitarias, Palabra viva del Evangelio, latir fraterno y
           el fuego del Espíritu Santo en el corazón de Resucitados RCC.

@@ -329,7 +329,7 @@ const activePeriodLabel = computed(() => {
 
           <p
             v-reveal="{ direction: 'up', delay: 180 }"
-            class="text-base sm:text-lg md:text-xl text-white/80 font-normal leading-relaxed max-w-xl"
+            class="text-base sm:text-lg md:text-xl text-white/80 font-normal leading-relaxed max-w-xl text-justify"
           >
             No te pierdas nada de lo que está sucediendo en nuestra comunidad. Espacios diseñados
             para el crecimiento espiritual, la sanación y la comunión carismática vibrante.

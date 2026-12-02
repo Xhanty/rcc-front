@@ -181,7 +181,7 @@ const handleSubmit = async () => {
             <transition name="fade" mode="out-in">
               <!-- Form View -->
               <form v-if="!isSubmitted" key="form" @submit.prevent="handleSubmit" class="space-y-4">
-                <p class="text-[#404848] text-sm leading-relaxed">
+                <p class="text-[#404848] text-sm leading-relaxed text-justify">
                   Comparte tu intención. Nuestra comunidad se compromete a interceder por ti ante el
                   Señor.
                 </p>
@@ -324,7 +324,7 @@ const handleSubmit = async () => {
                 <h4 class="font-headline text-xl font-extrabold text-[#1b4d4f]">
                   Intención Recibida
                 </h4>
-                <p class="text-[#404848] text-sm leading-relaxed">
+                <p class="text-[#404848] text-sm leading-relaxed text-justify">
                   Pondremos tu intención en manos del Señor en nuestra próxima cadena de intercesión.
                 </p>
                 <div

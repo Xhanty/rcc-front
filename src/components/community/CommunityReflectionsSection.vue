@@ -252,7 +252,7 @@ onMounted(() => {
                 >
                   {{ art.title }}
                 </h3>
-                <p v-if="art.excerpt" class="text-sm text-[#404848] leading-relaxed line-clamp-3">
+                <p v-if="art.excerpt" class="text-sm text-[#404848] leading-relaxed line-clamp-3 text-justify">
                   {{ art.excerpt }}
                 </p>
               </div>
@@ -328,7 +328,7 @@ onMounted(() => {
               <span class="text-[#d49e35]">en el Corazón?</span>
             </h2>
 
-            <p class="text-base sm:text-lg text-white/80 leading-relaxed">
+            <p class="text-base sm:text-lg text-white/80 leading-relaxed text-justify">
               Nuestro equipo de intercesores ora cada mañana por las peticiones recibidas. Además,
               tus intenciones serán presentadas solemnemente ante el Santísimo Sacramento en la
               próxima Asamblea de Alabanza.
@@ -412,7 +412,7 @@ onMounted(() => {
           <div class="p-6 sm:p-8 overflow-y-auto space-y-4">
             <p
               v-if="activeArticle.excerpt"
-              class="text-base text-[#1b4d4f] font-semibold leading-relaxed border-l-4 border-[#d49e35] pl-4"
+              class="text-base text-[#1b4d4f] font-semibold leading-relaxed border-l-4 border-[#d49e35] pl-4 text-justify"
             >
               {{ activeArticle.excerpt }}
             </p>
@@ -425,7 +425,7 @@ onMounted(() => {
 
             <div
               v-else-if="activeArticle.content"
-              class="rich-text text-sm sm:text-base text-[#404848] leading-relaxed"
+              class="rich-text text-sm sm:text-base text-[#404848] leading-relaxed text-justify"
               v-html="activeArticle.content"
             ></div>
           </div>

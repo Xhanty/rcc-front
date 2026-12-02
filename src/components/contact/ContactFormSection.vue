@@ -382,7 +382,7 @@ const scheduleItems = [
             </span>
           </div>
 
-          <p class="text-sm sm:text-base text-[#1c2424]/90 leading-relaxed font-normal">
+          <p class="text-sm sm:text-base text-[#1c2424]/90 leading-relaxed font-normal text-justify">
             En la <strong class="text-[#1b4d4f] font-semibold">Comunidad Resucitados RCC</strong>,
             nos unimos para vivir y proclamar el poder del Resucitado, llevando esperanza, sanación y
             restauración a cada rincón encendidos por el fuego del Espíritu Santo.

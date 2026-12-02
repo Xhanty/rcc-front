@@ -362,7 +362,7 @@ const handleShare = async () => {
             >
               <p
                 v-if="event.description || event.short_description"
-                class="text-lg sm:text-xl text-[#1b4d4f] font-semibold leading-relaxed border-l-4 border-[#d49e35] pl-5"
+                class="text-lg sm:text-xl text-[#1b4d4f] font-semibold leading-relaxed border-l-4 border-[#d49e35] pl-5 text-justify"
               >
                 {{ event.description || event.short_description }}
               </p>
@@ -372,7 +372,7 @@ const handleShare = async () => {
               <!-- Rich Content HTML -->
               <div
                 v-if="event.content"
-                class="rich-text text-[#404848] text-base leading-relaxed space-y-4"
+                class="rich-text text-[#404848] text-base leading-relaxed space-y-4 text-justify"
                 v-html="event.content"
               ></div>
             </div>
@@ -442,7 +442,7 @@ const handleShare = async () => {
                   <!-- Prayer HTML Content -->
                   <div
                     v-if="prayer.content"
-                    class="rich-text text-[#404848] text-base leading-relaxed"
+                    class="rich-text text-[#404848] text-base leading-relaxed text-justify"
                     v-html="prayer.content"
                   ></div>
                 </article>

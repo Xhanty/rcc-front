@@ -469,7 +469,7 @@ const openEventDetail = (slug: string) => {
                 >
                   {{ event.title }}
                 </h2>
-                <p class="text-[#1c2424]/70 text-sm leading-relaxed font-normal line-clamp-3 mb-6">
+                <p class="text-[#1c2424]/70 text-sm leading-relaxed font-normal line-clamp-3 mb-6 text-justify">
                   {{ event.desc }}
                 </p>
 

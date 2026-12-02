@@ -617,7 +617,7 @@ onUnmounted(() => {
                   >
                     Mi historia en Resucitados
                   </span>
-                  <p class="text-sm text-[#323a3a] leading-relaxed whitespace-pre-line">
+                  <p class="text-sm text-[#323a3a] leading-relaxed whitespace-pre-line text-justify">
                     {{ selectedMember.member.presentation.testimony }}
                   </p>
                 </div>

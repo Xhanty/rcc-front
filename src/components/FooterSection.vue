@@ -115,7 +115,7 @@ onMounted(() => {
             </span>
           </a>
 
-          <p class="text-white/75 text-sm leading-relaxed font-normal">
+          <p class="text-white/75 text-sm leading-relaxed font-normal text-justify">
             Llevando la luz de la fe a cada rincón, encendidos por el poder transformador del
             Espíritu Santo.
           </p>

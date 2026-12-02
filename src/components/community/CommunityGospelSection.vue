@@ -371,7 +371,7 @@ const toggleAudio = () => {
 
             <!-- Gospel HTML Body -->
             <div
-              class="liturgy-rich-text text-base sm:text-lg text-[#404848] leading-relaxed space-y-4"
+              class="liturgy-rich-text text-base sm:text-lg text-[#404848] leading-relaxed space-y-4 text-justify"
               v-html="liturgy.gospel.content"
             ></div>
           </div>
@@ -398,7 +398,7 @@ const toggleAudio = () => {
             </div>
 
             <div
-              class="liturgy-rich-text text-base sm:text-lg text-[#404848] leading-relaxed space-y-4"
+              class="liturgy-rich-text text-base sm:text-lg text-[#404848] leading-relaxed space-y-4 text-justify"
               v-html="currentReading.content"
             ></div>
           </div>
@@ -416,7 +416,7 @@ const toggleAudio = () => {
             </h4>
           </div>
           <div
-            class="liturgy-rich-text text-sm sm:text-base text-[#404848] italic leading-relaxed space-y-3"
+            class="liturgy-rich-text text-sm sm:text-base text-[#404848] italic leading-relaxed space-y-3 text-justify"
             v-html="liturgy.meditation.content"
           ></div>
           <p
@@ -642,7 +642,7 @@ const toggleAudio = () => {
                 {{ currentSaint.patronage }}
               </p>
             </div>
-            <p v-if="currentSaint.summary" class="text-sm leading-relaxed line-clamp-4">
+            <p v-if="currentSaint.summary" class="text-sm leading-relaxed line-clamp-4 text-justify">
               {{ currentSaint.summary }}
             </p>
           </div>
@@ -657,7 +657,7 @@ const toggleAudio = () => {
             >
               Oración de Intercesión
             </span>
-            <p class="text-sm italic font-medium leading-snug">
+            <p class="text-sm italic font-medium leading-snug text-justify">
               {{ currentSaint.prayer }}
             </p>
           </div>
@@ -723,7 +723,7 @@ const toggleAudio = () => {
           </div>
 
           <div
-            class="liturgy-rich-text text-sm sm:text-base text-[#404848] leading-relaxed space-y-3"
+            class="liturgy-rich-text text-sm sm:text-base text-[#404848] leading-relaxed space-y-3 text-justify"
             v-html="currentSaint.biography"
           ></div>
 

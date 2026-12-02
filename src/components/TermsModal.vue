@@ -82,7 +82,7 @@ onUnmounted(() => {
         </div>
 
         <!-- Scrollable Legal Content -->
-        <div class="p-6 sm:p-8 overflow-y-auto space-y-6 text-sm text-[#323a3a] leading-relaxed">
+        <div class="p-6 sm:p-8 overflow-y-auto space-y-6 text-sm text-[#323a3a] leading-relaxed text-justify">
           <div class="p-4 rounded-2xl bg-[#eaf2f1]/75 border border-[#1b4d4f]/15 text-xs sm:text-sm text-[#1b4d4f]">
             <strong>Resumen práctico:</strong> Si nos envías un mensaje o petición de oración
             <strong>sin correo ni teléfono</strong>, no recolectamos datos de contacto. Si decides

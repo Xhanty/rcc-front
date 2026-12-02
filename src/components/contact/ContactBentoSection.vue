@@ -244,7 +244,7 @@ const faqs = [
                 class="p-5 rounded-2xl bg-white/10 border border-white/10"
               >
                 <h5 class="font-headline text-sm font-bold text-[#d49e35] mb-2">{{ item.q }}</h5>
-                <p class="text-xs sm:text-sm text-white/85 leading-relaxed">{{ item.a }}</p>
+                <p class="text-xs sm:text-sm text-white/85 leading-relaxed text-justify">{{ item.a }}</p>
               </div>
             </div>
           </transition>

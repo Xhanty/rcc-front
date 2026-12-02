@@ -46,7 +46,7 @@
             "Ser antorchas vivas del amor de Dios en medio del mundo."
           </blockquote>
 
-          <p class="text-white/85 text-base sm:text-lg leading-relaxed font-normal">
+          <p class="text-white/85 text-base sm:text-lg leading-relaxed font-normal text-justify">
             La esencia de nuestra comunidad es la Efusión del Espíritu Santo: reactivar con fervor
             renovado las gracias de nuestro bautismo, promoviendo una alabanza jubilosa, amor
             ferviente a las Sagradas Escrituras y fraternidad activa.
@@ -62,7 +62,7 @@
                 <span class="material-symbols-outlined text-base">auto_awesome</span>
                 Pentecostés Hoy
               </div>
-              <p class="text-xs text-white/75 leading-relaxed">
+              <p class="text-xs text-white/75 leading-relaxed text-justify">
                 El Espíritu Santo continúa actuando en nuestras vidas cotidianas con el mismo poder
                 transformador de los Hechos.
               </p>
@@ -77,7 +77,7 @@
                 <span class="material-symbols-outlined text-base">record_voice_over</span>
                 Dones &amp; Carismas
               </div>
-              <p class="text-xs text-white/75 leading-relaxed">
+              <p class="text-xs text-white/75 leading-relaxed text-justify">
                 Evangelización moderna, oración compartida, acogida cálida y servicio desinteresado
                 para bien de la Iglesia.
               </p>

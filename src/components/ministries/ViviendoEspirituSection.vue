@@ -52,7 +52,7 @@ const highlights = [
           >
             Viviendo en el Espíritu
           </h2>
-          <p class="text-[#404848] text-base sm:text-lg mb-8 leading-relaxed font-normal">
+          <p class="text-[#404848] text-base sm:text-lg mb-8 leading-relaxed font-normal text-justify">
             No somos solo grupos de trabajo, somos una familia unida por el amor de Cristo. Cada
             ministerio es una expresión del Reino de Dios aquí y ahora.
           </p>

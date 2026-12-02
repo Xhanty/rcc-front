@@ -82,7 +82,7 @@
         </div>
 
         <div v-reveal="{ direction: 'up', delay: 170 }" class="max-w-md lg:pb-1">
-          <p class="text-white/85 text-base sm:text-lg font-normal leading-relaxed">
+          <p class="text-white/85 text-base sm:text-lg font-normal leading-relaxed text-justify">
             Descubre las diversas formas en que nuestra comunidad vive, comparte y celebra la fe.
             Espacios orgánicos de crecimiento, servicio y comunión viva.
           </p>
