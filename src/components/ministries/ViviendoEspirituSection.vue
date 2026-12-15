@@ -19,10 +19,10 @@ const highlights = [
         <div v-reveal="{ direction: 'left', delay: 120 }" class="lg:col-span-7">
           <div class="relative overflow-hidden rounded-3xl shadow-xl group">
             <img
-              v-parallax="{ range: 32, scale: 1.14 }"
-              alt="Comunidad Resucitados RCC"
+              v-parallax="{ range: 24, scale: 1.1 }"
+              alt="Comunidad Resucitados RCC en oración y alabanza"
               class="w-full h-[340px] sm:h-[440px] object-cover"
-              src="https://lh3.googleusercontent.com/aida-public/AB6AXuBD14E8H-cDLd4-p5p6n0kvbcU14Uv4CNGkp8OFlxN1eSwF5jQdhnQlBMb5qZk06Se-HNnGjR2qNKS6q9gtyglyPUpdOx32jjiKktyQ1fSiuOZa-X8Te0cS5yn88b0BCihoeBaHs5tBwtWXuIwaUDe_cvyuNeN4fhqSP1NeeeCaN0ggFD_nnWD72iNao8NalZv_fYns6A7UTWNnsh6kbr0690nzPSoD9ZiOwN_wsMsXpB7cDIzyb2cIoIVz5RXPx4xtUcyjqMxa7v-q"
+              src="/img/viviendo-en-el-espiritu.jpg"
             />
             <div
               class="absolute inset-0 bg-gradient-to-t from-[#1b4d4f]/80 via-transparent to-transparent pointer-events-none"

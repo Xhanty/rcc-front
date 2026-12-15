@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, onMounted, watch, computed } from 'vue'
-import { resolveEventImageUrl, isPublishedEvent } from '../../utils/image'
+import { resolveEventImageUrl, isEventVisibleOnWeb } from '../../utils/image'
 
 const props = defineProps<{
   slug: string
@@ -75,6 +75,27 @@ const eventSongs = computed<EventSong[]>(() => {
   return Array.isArray(event.value?.songs) ? event.value!.songs! : []
 })
 
+const hasSidebarExtras = computed(() => {
+  if (!event.value) return false
+  return Boolean(
+    event.value.guest_name ||
+      event.value.guest_instagram_url ||
+      eventPrayers.value.length > 0 ||
+      eventSongs.value.length > 0
+  )
+})
+
+const hasMainBodyContent = computed(() => {
+  if (!event.value) return false
+  return Boolean(
+    event.value.description ||
+      event.value.short_description ||
+      event.value.content ||
+      eventPrayers.value.length > 0 ||
+      eventSongs.value.length > 0
+  )
+})
+
 const getPrayerImageUrl = (prayer: EventPrayer) => {
   if (brokenPrayerImageIds.value[prayer.id]) return ''
   return resolveEventImageUrl(prayer.image)
@@ -146,8 +167,8 @@ const fetchEventDetail = async (targetSlug: string) => {
     }
 
     const loadedEvent = resJson.data || resJson || null
-    if (loadedEvent && !isPublishedEvent(loadedEvent)) {
-      throw new Error('Este evento aún no se encuentra publicado.')
+    if (loadedEvent && !isEventVisibleOnWeb(loadedEvent, { allowCompleted: true })) {
+      throw new Error('Este evento no se encuentra disponible públicamente.')
     }
     event.value = loadedEvent
     isLoading.value = false
@@ -289,74 +310,166 @@ const handleShare = async () => {
 
       <!-- Loaded Event Details Page -->
       <div v-else class="space-y-8">
-        <!-- Hero Banner Card -->
+        <!-- Unified Editorial Hero Card (Clean Header ABOVE + 100% Uncropped Flyer BELOW) -->
         <div
           v-reveal="{ direction: 'up', delay: 40 }"
-          class="relative h-72 sm:h-96 md:h-[440px] rounded-[2.5rem] overflow-hidden shadow-2xl shadow-[#1b4d4f]/15 bg-[#12383A] border border-[#1b4d4f]/15"
+          class="rounded-[2.5rem] overflow-hidden shadow-2xl shadow-[#1b4d4f]/15 bg-[#12383A] border border-[#1b4d4f]/15"
         >
-          <img
-            v-if="bannerImageUrl"
-            v-parallax="{ range: 32, scale: 1.12 }"
-            :src="bannerImageUrl"
-            :alt="event.name || event.title"
-            @error="bannerImageError = true"
-            class="w-full h-full object-cover"
-          />
+          <!-- Clean Balanced Deep Forest Teal Header Strip (never covers the flyer!) -->
           <div
-            v-else
-            class="w-full h-full bg-gradient-to-br from-[#1b4d4f] via-[#12383A] to-[#007681]"
-          ></div>
+            class="bg-gradient-to-br from-[#1b4d4f] via-[#153e40] to-[#0f2f31] px-6 sm:px-10 py-6 sm:py-7 text-white relative overflow-hidden"
+          >
+            <div
+              aria-hidden="true"
+              class="absolute -right-12 -top-12 w-60 h-60 rounded-[9999px] bg-[#d49e35]/15 blur-3xl pointer-events-none"
+            ></div>
 
-          <!-- Deep Forest Teal Gradient Overlay -->
-          <div
-            class="absolute inset-0 z-10 bg-gradient-to-t from-[#0f2f31]/95 via-[#1b4d4f]/45 to-black/15"
-          ></div>
+            <div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+              <!-- Left: Badges & Monumental Title -->
+              <div class="space-y-3 min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span
+                    class="px-3.5 py-1 bg-[#d49e35] text-[#102e30] font-headline text-[11px] font-extrabold uppercase tracking-wider rounded-[9999px] shadow-sm"
+                  >
+                    {{ event.event_type?.name || 'Encuentro' }}
+                  </span>
+                  <span
+                    class="px-3.5 py-1 bg-white/15 backdrop-blur-md border border-white/25 text-white font-headline text-[11px] font-bold rounded-[9999px] uppercase tracking-wider"
+                  >
+                    {{ event.modality === 'in_person' ? 'Presencial' : 'Virtual' }}
+                  </span>
+                  <span
+                    v-if="event.guest_name"
+                    class="inline-flex items-center gap-1.5 px-3.5 py-1 bg-white/10 backdrop-blur-md border border-[#d49e35]/50 text-[#f3d078] font-headline text-[11px] font-bold rounded-[9999px] tracking-wide"
+                  >
+                    <span class="material-symbols-outlined text-sm">record_voice_over</span>
+                    <span>{{ event.guest_name }}</span>
+                  </span>
+                </div>
 
-          <!-- Banner Text Overlay -->
-          <div class="absolute bottom-0 left-0 p-7 sm:p-10 md:p-12 text-white z-20 w-full">
-            <div class="flex flex-wrap items-center gap-2.5 mb-4">
-              <span
-                class="px-4 py-1.5 bg-[#d49e35] text-[#1b4d4f] font-headline text-xs font-extrabold uppercase tracking-wider rounded-[9999px] shadow-sm"
-              >
-                {{ event.event_type?.name || 'Encuentro' }}
-              </span>
-              <span
-                class="px-4 py-1.5 bg-white/15 backdrop-blur-md border border-white/25 text-white font-headline text-xs font-bold rounded-[9999px] uppercase tracking-wider"
-              >
-                {{ event.modality === 'in_person' ? 'Presencial' : 'Virtual' }}
-              </span>
-              <span
-                v-if="event.guest_name"
-                class="inline-flex items-center gap-1.5 px-4 py-1.5 bg-[#1b4d4f]/80 backdrop-blur-md border border-[#d49e35]/50 text-[#f3d078] font-headline text-xs font-bold rounded-[9999px] tracking-wide"
-              >
-                <span class="material-symbols-outlined text-sm">record_voice_over</span>
-                <span>{{ event.guest_name }}</span>
-              </span>
+                <h1
+                  class="font-headline text-3xl sm:text-4xl lg:text-[42px] font-black tracking-tight leading-none uppercase"
+                >
+                  {{ event.name || event.title }}
+                </h1>
+              </div>
+
+              <!-- Right: Complete Event Details Chips (Date, Time, Location/Live) & Share -->
+              <div class="flex flex-wrap items-center gap-3 shrink-0">
+                <!-- Date & Time Chip (supports single-day & multi-day ranges) -->
+                <div
+                  class="flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-white/10 border border-white/15 backdrop-blur-md"
+                >
+                  <span
+                    class="w-9 h-9 rounded-xl bg-[#d49e35]/20 text-[#f3d078] flex items-center justify-center shrink-0"
+                  >
+                    <span class="material-symbols-outlined text-lg">calendar_today</span>
+                  </span>
+                  <div class="leading-tight">
+                    <span class="block font-headline text-xs font-extrabold text-white tracking-wide">
+                      <template v-if="!event.end_date || event.start_date === event.end_date">
+                        {{ event.start_date }}
+                      </template>
+                      <template v-else>
+                        {{ event.start_date }} – {{ event.end_date }}
+                      </template>
+                    </span>
+                    <span class="block text-[11px] text-white/75 font-medium mt-0.5">
+                      {{ event.start_time }}<template v-if="event.end_time"> a {{ event.end_time }}</template>
+                    </span>
+                  </div>
+                </div>
+
+                <!-- Venue + Address OR Virtual Live Link Chip -->
+                <div
+                  class="flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-white/10 border border-white/15 backdrop-blur-md"
+                >
+                  <span
+                    class="w-9 h-9 rounded-xl bg-[#007681]/35 text-[#99f0fc] flex items-center justify-center shrink-0"
+                  >
+                    <span class="material-symbols-outlined text-lg">
+                      {{ event.modality === 'in_person' ? 'location_on' : 'laptop_mac' }}
+                    </span>
+                  </span>
+                  <div class="leading-tight">
+                    <template v-if="event.modality === 'in_person'">
+                      <span class="block font-headline text-xs font-extrabold text-white tracking-wide">
+                        {{ event.venue_name || 'Casa Palotinos' }}
+                      </span>
+                      <span class="block text-[11px] text-white/75 font-medium mt-0.5">
+                        {{ event.address || 'Medellín' }}
+                      </span>
+                    </template>
+                    <template v-else>
+                      <span class="block font-headline text-xs font-extrabold text-white tracking-wide">
+                        Transmisión en Vivo
+                      </span>
+                      <a
+                        v-if="event.live_url"
+                        :href="event.live_url"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="inline-flex items-center gap-1 text-[11px] text-[#f3d078] hover:underline font-bold mt-0.5"
+                      >
+                        <span>Unirme ahora</span>
+                        <span class="material-symbols-outlined text-xs">open_in_new</span>
+                      </a>
+                      <span v-else class="block text-[11px] text-white/75 font-medium mt-0.5">
+                        Enlace por confirmar
+                      </span>
+                    </template>
+                  </div>
+                </div>
+
+                <!-- Quick Share Icon Button -->
+                <button
+                  type="button"
+                  @click="handleShare"
+                  title="Compartir encuentro"
+                  aria-label="Compartir encuentro"
+                  class="w-11 h-11 rounded-2xl bg-white/10 hover:bg-[#d49e35] border border-white/15 hover:border-[#d49e35] text-white hover:text-[#102e30] flex items-center justify-center smooth-transition cursor-pointer active:scale-95 shrink-0"
+                >
+                  <span class="material-symbols-outlined text-xl">share</span>
+                </button>
+              </div>
             </div>
+          </div>
 
-            <h1
-              class="font-headline text-3xl sm:text-4xl md:text-5xl font-black tracking-tight leading-tight uppercase mb-3"
-            >
-              {{ event.name || event.title }}
-            </h1>
-
-            <p class="text-sm sm:text-base text-[#eaf2f1]/90 flex flex-wrap items-center gap-2 font-medium">
-              <span class="material-symbols-outlined text-[#d49e35] text-lg">calendar_today</span>
-              <span>{{ event.start_date }}</span>
-              <span class="text-[#d49e35]">•</span>
-              <span>
-                {{ event.start_time }}<template v-if="event.end_time"> – {{ event.end_time }}</template>
-              </span>
-            </p>
+          <!-- 100% Complete, Unobstructed Event Flyer Showcase -->
+          <div
+            v-if="bannerImageUrl"
+            class="relative w-full bg-[#0e2a2c] overflow-hidden border-t border-white/10"
+          >
+            <img
+              :src="bannerImageUrl"
+              aria-hidden="true"
+              class="absolute inset-0 w-full h-full object-cover blur-2xl opacity-35 scale-110 pointer-events-none"
+            />
+            <img
+              :src="bannerImageUrl"
+              :alt="event.name || event.title"
+              @error="bannerImageError = true"
+              class="relative z-10 w-full h-auto max-h-[75vh] object-contain mx-auto block"
+            />
           </div>
         </div>
 
-        <!-- Main Details Layout Grid -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          <!-- Left Column: Description, Prayers & Songs (Col span 8) -->
-          <div class="lg:col-span-8 space-y-8">
+        <!-- Main Details Layout Grid (full-width when no sidebar extras, 8/4 split when Guest or Prayers/Songs exist) -->
+        <div
+          v-if="hasMainBodyContent || hasSidebarExtras"
+          :class="[
+            'grid grid-cols-1 gap-8 items-start',
+            hasMainBodyContent && hasSidebarExtras ? 'lg:grid-cols-12' : ''
+          ]"
+        >
+          <!-- Left / Main Column: Description, Prayers & Songs -->
+          <div
+            v-if="hasMainBodyContent"
+            :class="[hasSidebarExtras ? 'lg:col-span-8 space-y-8' : 'w-full space-y-8']"
+          >
             <!-- Main Event Content Card -->
             <div
+              v-if="event.description || event.short_description || event.content"
               v-reveal="{ direction: 'up', delay: 80 }"
               class="bg-white rounded-3xl p-7 sm:p-10 border border-[#1b4d4f]/10 shadow-sm space-y-6"
             >
@@ -367,7 +480,7 @@ const handleShare = async () => {
                 {{ event.description || event.short_description }}
               </p>
 
-              <hr v-if="event.content" class="border-[#eaf2f1]" />
+              <hr v-if="(event.description || event.short_description) && event.content" class="border-[#eaf2f1]" />
 
               <!-- Rich Content HTML -->
               <div
@@ -566,144 +679,63 @@ const handleShare = async () => {
             </section>
           </div>
 
-          <!-- Right Column: Metadata & Share Sidebar (Col span 4) -->
-          <div class="lg:col-span-4 space-y-6">
-            <!-- Quick Info Card -->
+          <!-- Right Sidebar (ONLY shown when Guest or Prayers/Songs exist — never empty) -->
+          <div
+            v-if="hasSidebarExtras"
+            :class="[
+              hasMainBodyContent
+                ? 'lg:col-span-4 space-y-6'
+                : 'grid grid-cols-1 md:grid-cols-2 gap-6 w-full'
+            ]"
+          >
+            <!-- Special Guest Card (only if event has guest_name or guest_instagram_url) -->
             <div
-              v-reveal="{ direction: 'right', delay: 140 }"
-              class="bg-white rounded-3xl p-7 border border-[#1b4d4f]/10 shadow-sm space-y-6"
+              v-if="event.guest_name || event.guest_instagram_url"
+              v-reveal="{ direction: 'right', delay: 120 }"
+              class="bg-white rounded-3xl p-7 border border-[#1b4d4f]/10 shadow-sm space-y-4"
             >
               <h3
                 class="font-headline text-sm font-extrabold uppercase tracking-wider text-[#1b4d4f] flex items-center gap-2 border-b border-[#eaf2f1] pb-4"
               >
-                <span class="material-symbols-outlined text-[#d49e35] text-xl">info</span>
-                Detalles del Encuentro
+                <span class="material-symbols-outlined text-[#d49e35] text-xl">record_voice_over</span>
+                Invitado Especial
               </h3>
-
-              <div class="space-y-5">
-                <!-- Date -->
-                <div class="flex gap-3.5">
-                  <div
-                    class="w-10 h-10 rounded-2xl bg-[#eaf2f1] text-[#1b4d4f] flex items-center justify-center shrink-0"
-                  >
-                    <span class="material-symbols-outlined text-xl">event</span>
-                  </div>
-                  <div>
-                    <p class="font-headline text-xs font-extrabold uppercase tracking-wider text-[#007681]">
-                      Fecha
-                    </p>
-                    <p
-                      v-if="!event.end_date || event.start_date === event.end_date"
-                      class="text-sm font-semibold text-[#1c2424] mt-0.5"
-                    >
-                      {{ event.start_date }}
-                    </p>
-                    <p v-else class="text-sm font-semibold text-[#1c2424] mt-0.5">
-                      Del {{ event.start_date }}<br />al {{ event.end_date }}
-                    </p>
-                  </div>
-                </div>
-
-                <!-- Time -->
-                <div class="flex gap-3.5">
-                  <div
-                    class="w-10 h-10 rounded-2xl bg-[#eaf2f1] text-[#1b4d4f] flex items-center justify-center shrink-0"
-                  >
-                    <span class="material-symbols-outlined text-xl">schedule</span>
-                  </div>
-                  <div>
-                    <p class="font-headline text-xs font-extrabold uppercase tracking-wider text-[#007681]">
-                      Horario
-                    </p>
-                    <p class="text-sm font-semibold text-[#1c2424] mt-0.5">
-                      {{ event.start_time }}
-                      <template v-if="event.end_time"> a {{ event.end_time }}</template>
-                    </p>
-                  </div>
-                </div>
-
-                <!-- Location / Modality -->
-                <div class="flex gap-3.5">
-                  <div
-                    class="w-10 h-10 rounded-2xl bg-[#eaf2f1] text-[#1b4d4f] flex items-center justify-center shrink-0"
-                  >
-                    <span class="material-symbols-outlined text-xl">
-                      {{ event.modality === 'in_person' ? 'location_on' : 'laptop_mac' }}
-                    </span>
-                  </div>
-                  <div class="min-w-0">
-                    <p class="font-headline text-xs font-extrabold uppercase tracking-wider text-[#007681]">
-                      {{ event.modality === 'in_person' ? 'Ubicación' : 'Modalidad Virtual' }}
-                    </p>
-
-                    <template v-if="event.modality === 'in_person'">
-                      <p class="text-sm font-semibold text-[#1c2424] mt-0.5">
-                        {{ event.venue_name || 'Casa Palotinos' }}
-                      </p>
-                      <p v-if="event.address" class="text-xs text-[#404848] mt-0.5">
-                        {{ event.address }}
-                      </p>
-                    </template>
-
-                    <template v-else>
-                      <p class="text-sm font-semibold text-[#1c2424] mt-0.5">Transmisión en Vivo</p>
-                      <a
-                        v-if="event.live_url"
-                        :href="event.live_url"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        class="inline-flex items-center gap-1.5 mt-2.5 px-4 py-2 rounded-[9999px] bg-[#d49e35] hover:bg-[#b88628] text-[#1b4d4f] hover:text-white font-headline text-[11px] font-extrabold uppercase tracking-wider smooth-transition shadow-sm"
-                      >
-                        <span>Unirme a la transmisión</span>
-                        <span class="material-symbols-outlined text-sm">open_in_new</span>
-                      </a>
-                      <p v-else class="text-xs text-[#404848] mt-0.5">Enlace por confirmar</p>
-                    </template>
-                  </div>
-                </div>
-
-                <!-- Special Guest (Optional) -->
-                <div v-if="event.guest_name || event.guest_instagram_url" class="flex gap-3.5">
-                  <div
-                    class="w-10 h-10 rounded-2xl bg-[#d49e35]/15 text-[#b58122] flex items-center justify-center shrink-0"
-                  >
-                    <span class="material-symbols-outlined text-xl">record_voice_over</span>
-                  </div>
-                  <div class="min-w-0">
-                    <p class="font-headline text-xs font-extrabold uppercase tracking-wider text-[#007681]">
-                      Invitado Especial
-                    </p>
-                    <p v-if="event.guest_name" class="text-sm font-bold text-[#1b4d4f] mt-0.5">
-                      {{ event.guest_name }}
-                    </p>
-                    <a
-                      v-if="event.guest_instagram_url"
-                      :href="event.guest_instagram_url"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      class="inline-flex items-center gap-2 mt-2 px-3.5 py-1.5 rounded-[9999px] bg-gradient-to-r from-[#f59e0b]/15 via-[#ec4899]/15 to-[#7c3aed]/15 hover:from-[#f59e0b] hover:via-[#ec4899] hover:to-[#7c3aed] text-[#9d174d] hover:text-white border border-pink-200/80 font-headline text-[11px] font-extrabold tracking-wide smooth-transition shadow-xs active:scale-95"
-                    >
-                      <svg class="w-3.5 h-3.5 fill-current shrink-0" viewBox="0 0 24 24">
-                        <path
-                          d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.051.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"
-                        />
-                      </svg>
-                      <span>{{ event.guest_instagram_handle || 'Ver en Instagram' }}</span>
-                    </a>
-                  </div>
-                </div>
+              <div class="space-y-3">
+                <p v-if="event.guest_name" class="font-headline text-lg font-extrabold text-[#1b4d4f]">
+                  {{ event.guest_name }}
+                </p>
+                <a
+                  v-if="event.guest_instagram_url"
+                  :href="event.guest_instagram_url"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="inline-flex items-center gap-2 px-4 py-2 rounded-[9999px] bg-gradient-to-r from-[#f59e0b]/15 via-[#ec4899]/15 to-[#7c3aed]/15 hover:from-[#f59e0b] hover:via-[#ec4899] hover:to-[#7c3aed] text-[#9d174d] hover:text-white border border-pink-200/80 font-headline text-xs font-extrabold tracking-wide smooth-transition shadow-xs active:scale-95"
+                >
+                  <svg class="w-4 h-4 fill-current shrink-0" viewBox="0 0 24 24">
+                    <path
+                      d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.051.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"
+                    />
+                  </svg>
+                  <span>{{ event.guest_instagram_handle || 'Ver en Instagram' }}</span>
+                </a>
               </div>
+            </div>
 
-              <!-- Quick Jump Pills for Prayers & Songs -->
-              <div
-                v-if="eventPrayers.length > 0 || eventSongs.length > 0"
-                class="pt-4 border-t border-[#eaf2f1] flex flex-wrap gap-2"
-              >
+            <!-- Quick Jump Card for Prayers & Songs (only if present) -->
+            <div
+              v-if="eventPrayers.length > 0 || eventSongs.length > 0"
+              v-reveal="{ direction: 'right', delay: 160 }"
+              class="bg-white rounded-3xl p-6 border border-[#1b4d4f]/10 shadow-sm space-y-3"
+            >
+              <span class="font-headline text-[11px] font-extrabold uppercase tracking-widest text-[#007681] block">
+                Recursos del Encuentro
+              </span>
+              <div class="flex flex-wrap gap-2">
                 <button
                   v-if="eventPrayers.length > 0"
                   type="button"
                   @click="scrollToSection('event-prayers')"
-                  class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[9999px] bg-[#eaf2f1] hover:bg-[#1b4d4f] text-[#1b4d4f] hover:text-white font-headline text-[11px] font-extrabold uppercase tracking-wider smooth-transition cursor-pointer"
+                  class="inline-flex items-center gap-1.5 px-4 py-2 rounded-[9999px] bg-[#eaf2f1] hover:bg-[#1b4d4f] text-[#1b4d4f] hover:text-white font-headline text-[11px] font-extrabold uppercase tracking-wider smooth-transition cursor-pointer"
                 >
                   <span class="material-symbols-outlined text-sm">volunteer_activism</span>
                   <span>{{ eventPrayers.length }} {{ eventPrayers.length === 1 ? 'Oración' : 'Oraciones' }}</span>
@@ -712,42 +744,52 @@ const handleShare = async () => {
                   v-if="eventSongs.length > 0"
                   type="button"
                   @click="scrollToSection('event-songs')"
-                  class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[9999px] bg-[#eaf2f1] hover:bg-[#1b4d4f] text-[#1b4d4f] hover:text-white font-headline text-[11px] font-extrabold uppercase tracking-wider smooth-transition cursor-pointer"
+                  class="inline-flex items-center gap-1.5 px-4 py-2 rounded-[9999px] bg-[#eaf2f1] hover:bg-[#1b4d4f] text-[#1b4d4f] hover:text-white font-headline text-[11px] font-extrabold uppercase tracking-wider smooth-transition cursor-pointer"
                 >
                   <span class="material-symbols-outlined text-sm">music_note</span>
                   <span>{{ eventSongs.length }} {{ eventSongs.length === 1 ? 'Canción' : 'Canciones' }}</span>
                 </button>
               </div>
             </div>
+          </div>
+        </div>
 
-            <!-- Share Card -->
-            <div
-              v-reveal="{ direction: 'right', delay: 200 }"
-              class="bg-[#1b4d4f] text-white rounded-3xl p-7 text-center space-y-4 shadow-lg shadow-[#1b4d4f]/15"
+        <!-- Subtle Compact Horizontal Share Ribbon (never takes a whole sidebar column) -->
+        <div
+          v-reveal="{ direction: 'up', delay: 140 }"
+          class="bg-white rounded-3xl px-6 sm:px-8 py-5 border border-[#1b4d4f]/12 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4"
+        >
+          <div class="flex items-center gap-3.5 text-center sm:text-left">
+            <span
+              class="hidden sm:inline-flex w-11 h-11 rounded-2xl bg-[#eaf2f1] text-[#1b4d4f] items-center justify-center shrink-0"
             >
-              <span
-                class="font-headline text-[11px] font-extrabold uppercase tracking-widest text-[#d49e35] block"
-              >
+              <span class="material-symbols-outlined text-xl text-[#d49e35]">volunteer_activism</span>
+            </span>
+            <div>
+              <span class="font-headline text-[10px] font-extrabold uppercase tracking-widest text-[#d49e35] block">
                 Invita a un Hermano
               </span>
-              <p class="font-headline font-bold text-lg leading-snug">
-                ¿Deseas compartir este encuentro?
+              <p class="font-headline font-bold text-sm sm:text-base text-[#1b4d4f] leading-snug">
+                ¿Conoces a alguien a quien le haría bien este encuentro?
               </p>
-              <button
-                type="button"
-                @click="handleShare"
-                class="w-full py-3 px-6 rounded-[9999px] bg-white hover:bg-[#d49e35] text-[#1b4d4f] font-headline text-xs font-extrabold uppercase tracking-wider smooth-transition active:scale-95 flex items-center justify-center gap-2 cursor-pointer shadow-sm"
-                aria-label="Compartir encuentro"
-              >
-                <span class="material-symbols-outlined text-base">share</span>
-                <span>Compartir Enlace</span>
-              </button>
-              <transition name="fade">
-                <p v-if="shareFeedback" class="text-xs font-semibold text-[#99f0fc]">
-                  {{ shareFeedback }}
-                </p>
-              </transition>
             </div>
+          </div>
+
+          <div class="flex items-center gap-3 shrink-0">
+            <transition name="fade">
+              <span v-if="shareFeedback" class="text-xs font-bold text-[#007681]">
+                {{ shareFeedback }}
+              </span>
+            </transition>
+            <button
+              type="button"
+              @click="handleShare"
+              class="px-5 py-2.5 rounded-[9999px] bg-[#1b4d4f] hover:bg-[#007681] text-white font-headline text-[11px] font-extrabold uppercase tracking-wider smooth-transition active:scale-95 inline-flex items-center gap-2 cursor-pointer shadow-sm"
+              aria-label="Compartir encuentro"
+            >
+              <span class="material-symbols-outlined text-sm">share</span>
+              <span>Compartir</span>
+            </button>
           </div>
         </div>
       </div>

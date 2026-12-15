@@ -10,6 +10,7 @@ import ScrollProgressBar from './components/ScrollProgressBar.vue'
 
 // Import Home Page specific components
 import HeroSection from './components/home/HeroSection.vue'
+import SeasonalRibbonSection from './components/home/SeasonalRibbonSection.vue'
 import WelcomeSection from './components/home/WelcomeSection.vue'
 import EventsSection from './components/home/EventsSection.vue'
 import MinistriesSection from './components/home/MinistriesSection.vue'
@@ -23,7 +24,8 @@ import ServidoresSection from './components/about/ServidoresSection.vue'
 // Import Ministries Page specific components
 import MinistriesHeroSection from './components/ministries/MinistriesHeroSection.vue'
 import MinistriesListSection from './components/ministries/MinistriesListSection.vue'
-import ViviendoEspirituSection from './components/ministries/ViviendoEspirituSection.vue'
+import MinistriesFamilySection from './components/ministries/MinistriesFamilySection.vue'
+import MarianGrottoSection from './components/ministries/MarianGrottoSection.vue'
 
 // Import Events Page specific components
 import EventsHeroSection from './components/events/EventsHeroSection.vue'
@@ -101,6 +103,7 @@ const currentSlug = computed(() => {
 
           <!-- Welcome Section (Slides over Hero like a sheet) -->
           <div class="sheet-layer z-20 bg-[#1B4D4F] overflow-hidden">
+            <SeasonalRibbonSection />
             <WelcomeSection />
           </div>
 
@@ -177,11 +180,12 @@ const currentSlug = computed(() => {
           <!-- Grid of Ministries Sheet -->
           <div class="sheet-layer z-20 bg-[#fcf9f8] pt-8">
             <MinistriesListSection />
+            <MinistriesFamilySection />
           </div>
 
-          <!-- Viviendo en el Espíritu Sheet -->
-          <div class="sheet-layer z-30 bg-[#fcf9f8] pt-8">
-            <ViviendoEspirituSection />
+          <!-- Gruta Mariana Sheet (Standout Sanctuary at the end) -->
+          <div class="sheet-layer z-[25] bg-[#0e2d2f] overflow-hidden">
+            <MarianGrottoSection />
           </div>
         </div>
 

@@ -77,15 +77,28 @@ export function getTomorrowStart(): Date {
 }
 
 /**
- * Returns true only for events with published status ("published" / "publicado").
- * Allows items if the backend already filtered and omitted status/is_published.
+ * Returns true only for events visible on web with allowed public statuses.
+ * - Respects backend's `is_visible_on_web` boolean when present.
+ * - Allows `published` (and `completed` when `allowCompleted` is true).
  */
-export function isPublishedEvent(item: any): boolean {
+export function isEventVisibleOnWeb(
+  item: any,
+  options: { allowCompleted?: boolean } = {}
+): boolean {
   if (!item || typeof item !== 'object') return false
-  if (typeof item.is_published === 'boolean') return item.is_published
+  if (typeof item.is_visible_on_web === 'boolean' && !item.is_visible_on_web) return false
+  if (typeof item.is_published === 'boolean' && !item.is_published) return false
   if (item.status !== undefined && item.status !== null && String(item.status).trim() !== '') {
     const normalized = String(item.status).trim().toLowerCase()
-    return normalized === 'published' || normalized === 'publicado'
+    const allowed = options.allowCompleted
+      ? ['published', 'publicado', 'completed', 'completado']
+      : ['published', 'publicado']
+    return allowed.includes(normalized)
   }
   return true
+}
+
+/** @deprecated Use isEventVisibleOnWeb instead */
+export function isPublishedEvent(item: any): boolean {
+  return isEventVisibleOnWeb(item, { allowCompleted: false })
 }

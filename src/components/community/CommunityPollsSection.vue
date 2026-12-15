@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
+import { resolveEventImageUrl } from '../../utils/image'
 
 interface PollOption {
   id: number
   label: string
+  description: string | null
+  image_url: string | null
   votes_count: number
   percentage: number
 }
@@ -18,6 +21,7 @@ interface CommunityPoll {
   has_voted: boolean
   voted_option_id: number | null
   requires_registration: boolean
+  has_option_images: boolean
   options: PollOption[]
 }
 
@@ -114,26 +118,50 @@ const getBrowserFingerprint = (): string => {
 
 const voterToken = ref('')
 const voterFingerprint = ref('')
+const brokenOptionPhotos = ref<Record<number, boolean>>({})
 
-const mapPoll = (raw: any): CommunityPoll => ({
-  id: raw.id,
-  tag: raw.tag || 'Comunidad',
-  question: raw.question || '',
-  closing_label: raw.closing_label || null,
-  closes_at: raw.closes_at || null,
-  total_votes: Number(raw.total_votes ?? 0),
-  has_voted: Boolean(raw.has_voted),
-  voted_option_id: raw.voted_option_id ?? null,
-  requires_registration: Boolean(raw.requires_registration),
-  options: Array.isArray(raw.options)
+const getOptionPhoto = (option: PollOption): string => {
+  if (brokenOptionPhotos.value[option.id] || !option.image_url) return ''
+  return resolveEventImageUrl(option.image_url)
+}
+
+const markOptionPhotoBroken = (optionId: number) => {
+  brokenOptionPhotos.value = { ...brokenOptionPhotos.value, [optionId]: true }
+}
+
+const getOptionInitials = (label: string): string => {
+  const words = label.trim().split(/\s+/).filter(Boolean)
+  if (words.length === 0) return 'RC'
+  if (words.length === 1) return words[0]!.slice(0, 2).toUpperCase()
+  return `${words[0]![0] ?? ''}${words[1]![0] ?? ''}`.toUpperCase()
+}
+
+const mapPoll = (raw: any): CommunityPoll => {
+  const mappedOptions: PollOption[] = Array.isArray(raw.options)
     ? raw.options.map((opt: any) => ({
         id: opt.id,
         label: opt.label || '',
+        description: opt.description || null,
+        image_url: opt.image_url || null,
         votes_count: Number(opt.votes_count ?? 0),
         percentage: Number(opt.percentage ?? 0)
       }))
     : []
-})
+
+  return {
+    id: raw.id,
+    tag: raw.tag || 'Comunidad',
+    question: raw.question || '',
+    closing_label: raw.closing_label || null,
+    closes_at: raw.closes_at || null,
+    total_votes: Number(raw.total_votes ?? 0),
+    has_voted: Boolean(raw.has_voted),
+    voted_option_id: raw.voted_option_id ?? null,
+    requires_registration: Boolean(raw.requires_registration),
+    has_option_images: Boolean(raw.has_option_images) || mappedOptions.some((o) => Boolean(o.image_url)),
+    options: mappedOptions
+  }
+}
 
 const fetchPolls = async (silent = false) => {
   if (!silent) {
@@ -202,10 +230,16 @@ const selectOption = (poll: CommunityPoll, optionId: number) => {
   }
 }
 
-const getOptionLabelById = (poll: CommunityPoll, optionId: number | null): string | null => {
+const getOptionById = (poll: CommunityPoll, optionId: number | null): PollOption | null => {
   if (!optionId) return null
-  return poll.options.find((opt) => opt.id === optionId)?.label || null
+  return poll.options.find((opt) => opt.id === optionId) || null
 }
+
+const getOptionLabelById = (poll: CommunityPoll, optionId: number | null): string | null =>
+  getOptionById(poll, optionId)?.label || null
+
+const getVotedOption = (poll: CommunityPoll): PollOption | null =>
+  getOptionById(poll, poll.voted_option_id)
 
 const getVotedOptionLabel = (poll: CommunityPoll): string | null =>
   getOptionLabelById(poll, poll.voted_option_id)
@@ -680,7 +714,73 @@ const submitVote = async (poll: CommunityPoll) => {
 
               <!-- Voting / Registration Options (when not yet voted) -->
               <div v-if="!poll.has_voted" class="space-y-5">
-                <div v-if="poll.options.length > 0" class="space-y-3">
+                <!-- VISUAL NOMINEE CARDS GRID (when poll has option images) -->
+                <div
+                  v-if="poll.options.length > 0 && poll.has_option_images"
+                  class="grid grid-cols-2 gap-3 sm:gap-4"
+                >
+                  <button
+                    v-for="option in poll.options"
+                    :key="option.id"
+                    type="button"
+                    :disabled="submittingPollId === poll.id"
+                    @click="selectOption(poll, option.id)"
+                    :class="[
+                      'group text-left rounded-2xl overflow-hidden border-2 smooth-transition flex flex-col bg-white',
+                      draftSelection[poll.id] === option.id
+                        ? 'border-[#d49e35] ring-2 ring-[#d49e35]/30 shadow-md -translate-y-0.5 cursor-pointer'
+                        : 'border-[#eaf2f1] hover:border-[#1b4d4f]/40 hover:shadow-sm cursor-pointer'
+                    ]"
+                  >
+                    <!-- Nominee Portrait -->
+                    <div class="relative aspect-square w-full overflow-hidden bg-[#eaf2f1]">
+                      <img
+                        v-if="getOptionPhoto(option)"
+                        :src="getOptionPhoto(option)"
+                        :alt="option.label"
+                        @error="markOptionPhotoBroken(option.id)"
+                        class="w-full h-full object-cover object-top group-hover:scale-105 smooth-transition"
+                      />
+                      <div
+                        v-else
+                        class="w-full h-full bg-gradient-to-br from-[#1b4d4f] to-[#007681] flex items-center justify-center font-headline font-black text-2xl sm:text-3xl text-[#f3d078]"
+                      >
+                        {{ getOptionInitials(option.label) }}
+                      </div>
+
+                      <!-- Selection Check Indicator -->
+                      <span
+                        :class="[
+                          'absolute top-2.5 right-2.5 w-7 h-7 rounded-[9999px] border-2 flex items-center justify-center smooth-transition shadow-md',
+                          draftSelection[poll.id] === option.id
+                            ? 'bg-[#d49e35] border-white text-white scale-105'
+                            : 'bg-black/30 border-white/80 text-transparent backdrop-blur-sm'
+                        ]"
+                      >
+                        <span class="material-symbols-outlined text-base font-bold">check</span>
+                      </span>
+                    </div>
+
+                    <!-- Nominee Name & Optional Subtitle -->
+                    <div
+                      class="p-3 sm:p-3.5 flex-1 flex flex-col justify-center"
+                      :class="draftSelection[poll.id] === option.id ? 'bg-[#fcf8ee]' : 'bg-white'"
+                    >
+                      <span class="font-headline font-extrabold text-sm sm:text-base text-[#1b4d4f] leading-snug">
+                        {{ option.label }}
+                      </span>
+                      <span
+                        v-if="option.description"
+                        class="text-[11px] sm:text-xs text-[#404848] leading-snug mt-0.5 line-clamp-2"
+                      >
+                        {{ option.description }}
+                      </span>
+                    </div>
+                  </button>
+                </div>
+
+                <!-- STANDARD TEXT OPTIONS LIST (when poll has no option images) -->
+                <div v-else-if="poll.options.length > 0" class="space-y-3">
                   <button
                     v-for="option in poll.options"
                     :key="option.id"
@@ -694,10 +794,10 @@ const submitVote = async (poll: CommunityPoll) => {
                         : 'border-[#eaf2f1] hover:border-[#1b4d4f]/40 hover:bg-[#f6f9f8] cursor-pointer'
                     ]"
                   >
-                    <div class="flex items-center gap-3 min-w-0">
+                    <div class="flex items-start gap-3 min-w-0">
                       <span
                         :class="[
-                          'w-5 h-5 rounded-[9999px] border-2 flex items-center justify-center shrink-0 smooth-transition',
+                          'mt-0.5 w-5 h-5 rounded-[9999px] border-2 flex items-center justify-center shrink-0 smooth-transition',
                           draftSelection[poll.id] === option.id
                             ? 'border-[#1b4d4f] bg-[#1b4d4f] text-white'
                             : 'border-[#1b4d4f]/35 bg-white'
@@ -711,9 +811,17 @@ const submitVote = async (poll: CommunityPoll) => {
                         </span>
                       </span>
 
-                      <span class="text-sm sm:text-base font-semibold text-[#1c2424] leading-snug">
-                        {{ option.label }}
-                      </span>
+                      <div class="min-w-0">
+                        <span class="block text-sm sm:text-base font-semibold text-[#1c2424] leading-snug">
+                          {{ option.label }}
+                        </span>
+                        <span
+                          v-if="option.description"
+                          class="block text-xs text-[#404848] leading-snug mt-0.5"
+                        >
+                          {{ option.description }}
+                        </span>
+                      </div>
                     </div>
                   </button>
                 </div>
@@ -981,9 +1089,15 @@ const submitVote = async (poll: CommunityPoll) => {
                 </p>
                 <div
                   v-if="getVotedOptionLabel(poll)"
-                  class="inline-flex items-center gap-2 px-4 py-1.5 rounded-[9999px] bg-white border border-[#1b4d4f]/15 text-xs font-bold text-[#1b4d4f]"
+                  class="inline-flex items-center gap-2.5 px-4 py-2 rounded-[9999px] bg-white border border-[#1b4d4f]/15 text-xs font-bold text-[#1b4d4f] shadow-sm"
                 >
-                  <span class="w-2 h-2 rounded-[9999px] bg-[#d49e35] shrink-0"></span>
+                  <img
+                    v-if="getVotedOption(poll) && getOptionPhoto(getVotedOption(poll)!)"
+                    :src="getOptionPhoto(getVotedOption(poll)!)"
+                    :alt="getVotedOptionLabel(poll) || ''"
+                    class="w-7 h-7 rounded-[9999px] object-cover object-top ring-2 ring-[#d49e35] shrink-0"
+                  />
+                  <span v-else class="w-2 h-2 rounded-[9999px] bg-[#d49e35] shrink-0"></span>
                   <span>Tu elección: {{ getVotedOptionLabel(poll) }}</span>
                 </div>
               </div>

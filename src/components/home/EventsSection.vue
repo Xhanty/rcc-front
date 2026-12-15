@@ -3,8 +3,7 @@ import { ref, onMounted } from 'vue'
 import {
   resolveEventImageUrl,
   parseEventLocalDate,
-  getTomorrowStart,
-  isPublishedEvent
+  isEventVisibleOnWeb
 } from '../../utils/image'
 
 interface RCCEvent {
@@ -90,89 +89,24 @@ const fetchEvents = async () => {
       throw new Error('API URL or Key is not defined in env variables')
     }
 
-    const headers = {
-      'Accept': 'application/json',
-      'X-API-KEY': key
-    }
-
-    const tomorrow = getTomorrowStart()
-    const tomorrowYearMonthKey = tomorrow.getFullYear() * 100 + (tomorrow.getMonth() + 1)
-
-    const activeMonthsRes = await fetch(`${apiBase}configuration/events/active-months`, {
+    const response = await fetch(`${apiBase}configuration/events-home`, {
       method: 'GET',
-      headers
+      headers: {
+        Accept: 'application/json',
+        'X-API-KEY': key
+      }
     })
 
-    const targetPeriods: { year: number; month: number }[] = []
-
-    if (activeMonthsRes.ok) {
-      const activeJson = await activeMonthsRes.json()
-      const payload = activeJson?.data ?? activeJson
-
-      const collectPeriod = (yearVal: any, rawMonths: any) => {
-        const y = parseInt(String(yearVal ?? ''), 10)
-        if (!Number.isInteger(y) || !Array.isArray(rawMonths)) return
-        for (const m of rawMonths) {
-          const mNum =
-            typeof m === 'object' && m !== null
-              ? parseInt(String(m.month ?? m.number ?? m.id ?? ''), 10)
-              : parseInt(String(m), 10)
-          if (Number.isInteger(mNum) && mNum >= 1 && mNum <= 12) {
-            if (y * 100 + mNum >= tomorrowYearMonthKey) {
-              targetPeriods.push({ year: y, month: mNum })
-            }
-          }
-        }
-      }
-
-      if (Array.isArray(payload)) {
-        for (const item of payload) {
-          collectPeriod(item?.year, item?.months)
-        }
-      } else if (payload && typeof payload === 'object') {
-        for (const [yearKey, monthsVal] of Object.entries(payload)) {
-          collectPeriod(yearKey, monthsVal)
-        }
-      }
+    if (!response.ok) {
+      throw new Error(`Failed to fetch home events (${response.status})`)
     }
 
-    targetPeriods.sort((a, b) => a.year * 100 + a.month - (b.year * 100 + b.month))
-    const periodsToFetch = targetPeriods.slice(0, 6)
+    const resJson = await response.json()
+    const rawEvents = Array.isArray(resJson) ? resJson : resJson.data || []
 
-    if (periodsToFetch.length === 0) {
-      periodsToFetch.push({ year: tomorrow.getFullYear(), month: tomorrow.getMonth() + 1 })
-    }
-
-    const responses = await Promise.all(
-      periodsToFetch.map((p) =>
-        fetch(`${apiBase}configuration/events/filter?year=${p.year}&month=${p.month}`, {
-          method: 'GET',
-          headers
-        })
-          .then((r) => (r.ok ? r.json() : null))
-          .catch(() => null)
-      )
-    )
-
-    const seenIds = new Set<number>()
-    const collected: RCCEvent[] = []
-
-    for (const resJson of responses) {
-      if (!resJson) continue
-      const rawEvents = Array.isArray(resJson) ? resJson : resJson.data || []
-      for (const item of rawEvents) {
-        if (!isPublishedEvent(item)) continue
-        if (item?.id && seenIds.has(item.id)) continue
-        const mapped = mapRawHomeEvent(item)
-        if (mapped.dateObj && mapped.dateObj.getTime() >= tomorrow.getTime()) {
-          if (mapped.id) seenIds.add(mapped.id)
-          collected.push(mapped)
-        }
-      }
-    }
-
-    events.value = collected
-      .sort((a, b) => (a.dateObj?.getTime() || 0) - (b.dateObj?.getTime() || 0))
+    events.value = rawEvents
+      .filter((item: any) => isEventVisibleOnWeb(item, { allowCompleted: false }))
+      .map(mapRawHomeEvent)
       .slice(0, 3)
 
     isLoading.value = false
@@ -250,31 +184,37 @@ onMounted(() => {
           class="bg-white rounded-3xl p-5 border border-zinc-200/80 shadow-sm hover:shadow-xl smooth-transition flex flex-col justify-between group cursor-pointer"
         >
           <div>
-            <!-- Image & Date Pill -->
-            <div class="relative rounded-2xl overflow-hidden aspect-[4/3] bg-[#1B4D4F]/10 mb-5">
-              <img
-                v-if="event.imageUrl && !brokenImageIds[event.id]"
-                v-parallax="{ range: 22, scale: 1.12 }"
-                :alt="event.alt"
-                :src="event.imageUrl"
-                @error="handleImageError(event.id)"
-                class="w-full h-full object-cover"
-              />
+            <!-- Clean Unobstructed Full-Flyer Preview -->
+            <div class="relative rounded-2xl overflow-hidden aspect-[16/10] bg-[#12383A] border border-[#1B4D4F]/10 mb-4">
+              <template v-if="event.imageUrl && !brokenImageIds[event.id]">
+                <img
+                  :src="event.imageUrl"
+                  aria-hidden="true"
+                  class="absolute inset-0 w-full h-full object-cover blur-xl opacity-45 scale-110 pointer-events-none"
+                />
+                <img
+                  :alt="event.alt"
+                  :src="event.imageUrl"
+                  @error="handleImageError(event.id)"
+                  class="relative z-10 w-full h-full object-contain mx-auto block group-hover:scale-[1.02] smooth-transition"
+                />
+              </template>
               <div
                 v-else
                 class="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-[#1B4D4F] via-[#12383A] to-[#007681]"
               >
                 <span class="material-symbols-outlined text-5xl text-[#d49e35]">event</span>
               </div>
-
-              <span
-                class="absolute top-3 left-3 bg-[#1B4D4F] text-white font-headline text-xs font-extrabold uppercase px-3.5 py-1 rounded-[9999px] shadow-md"
-              >
-                {{ event.dateMonth }} {{ event.dateDay }}
-              </span>
             </div>
 
-            <!-- Event Info -->
+            <!-- Date Badge & Event Info cleanly below image -->
+            <span
+              class="inline-flex items-center gap-1 bg-[#1B4D4F] text-[#f3d078] font-headline text-[11px] font-extrabold uppercase px-3 py-1 rounded-[9999px] mb-2.5"
+            >
+              <span class="material-symbols-outlined text-xs">calendar_today</span>
+              <span>{{ event.dateMonth }} {{ event.dateDay }}</span>
+            </span>
+
             <h3
               class="font-headline font-extrabold text-xl text-[#1B4D4F] group-hover:text-[#007681] smooth-transition leading-tight mb-3"
             >

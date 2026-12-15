@@ -4,7 +4,7 @@ import {
   resolveEventImageUrl,
   parseEventLocalDate,
   getTomorrowStart,
-  isPublishedEvent
+  isEventVisibleOnWeb
 } from '../../utils/image'
 
 const props = defineProps<{
@@ -225,7 +225,7 @@ const fetchUpcomingEvents = async () => {
       const rawEvents = Array.isArray(resJson) ? resJson : resJson.data || []
       const period = periodsToFetch[i]
       for (const item of rawEvents) {
-        if (!isPublishedEvent(item)) continue
+        if (!isEventVisibleOnWeb(item, { allowCompleted: false })) continue
         if (item?.id && seenIds.has(item.id)) continue
         const mapped = mapRawEvent(item, period?.year)
         if (mapped.dateObj && mapped.dateObj.getTime() >= tomorrow.getTime()) {
@@ -280,7 +280,7 @@ const fetchEvents = async () => {
     const rawEvents = Array.isArray(resJson) ? resJson : resJson.data || []
 
     events.value = rawEvents
-      .filter(isPublishedEvent)
+      .filter((item: any) => isEventVisibleOnWeb(item, { allowCompleted: true }))
       .map((item: any) => mapRawEvent(item, props.selectedYear))
     isLoading.value = false
   } catch (error) {
@@ -399,85 +399,92 @@ const openEventDetail = (slug: string) => {
               v-for="(event, idx) in filteredEvents"
               :key="event.id"
               v-reveal="{ direction: 'up', delay: idx * 70 }"
-              v-tilt="{ max: 4, lift: 6 }"
+              v-tilt="{ max: 3, lift: 5 }"
               @click="openEventDetail(event.slug)"
               class="group flex flex-col bg-white rounded-3xl p-4 sm:p-5 border border-[#1b4d4f]/10 shadow-sm hover:shadow-xl smooth-transition cursor-pointer"
             >
-              <!-- Portrait Visual Header -->
-              <div class="relative w-full aspect-[4/5] rounded-2xl overflow-hidden mb-5 bg-[#12383A]">
-                <img
-                  v-if="event.imageUrl && !brokenImageIds[event.id]"
-                  v-parallax="{ range: 24, scale: 1.12 }"
-                  :alt="event.title"
-                  :src="event.imageUrl"
-                  @error="handleImageError(event.id)"
-                  class="w-full h-full object-cover"
-                />
+              <!-- Clean Unobstructed Full-Flyer Showcase (zero badges covering the art, zero cropping) -->
+              <div class="relative w-full aspect-[16/10] rounded-2xl overflow-hidden mb-4 bg-[#12383A] border border-[#1b4d4f]/10">
+                <template v-if="event.imageUrl && !brokenImageIds[event.id]">
+                  <img
+                    :src="event.imageUrl"
+                    aria-hidden="true"
+                    class="absolute inset-0 w-full h-full object-cover blur-xl opacity-45 scale-110 pointer-events-none"
+                  />
+                  <img
+                    :alt="event.title"
+                    :src="event.imageUrl"
+                    @error="handleImageError(event.id)"
+                    class="relative z-10 w-full h-full object-contain mx-auto block group-hover:scale-[1.02] smooth-transition"
+                  />
+                </template>
                 <div
                   v-else
                   class="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-[#1b4d4f] via-[#12383A] to-[#007681] p-6 text-center"
                 >
                   <div
-                    class="w-16 h-16 rounded-[9999px] bg-white/10 border border-white/15 flex items-center justify-center mb-3"
+                    class="w-14 h-14 rounded-[9999px] bg-white/10 border border-white/15 flex items-center justify-center mb-2.5"
                   >
-                    <span class="material-symbols-outlined text-4xl text-[#d49e35]">event</span>
+                    <span class="material-symbols-outlined text-3xl text-[#d49e35]">event</span>
                   </div>
                   <span class="font-headline text-[11px] uppercase tracking-widest text-white/60 font-bold">
                     Resucitados RCC
                   </span>
                 </div>
+              </div>
 
-                <!-- Gradient Scrim -->
-                <div
-                  class="absolute inset-0 bg-gradient-to-t from-[#1b4d4f]/95 via-black/30 to-transparent pointer-events-none"
-                ></div>
-
-                <!-- Category & Modality Pill Badges -->
-                <div class="absolute top-4 left-4 right-4 flex items-center justify-between gap-2">
+              <!-- Card Content (All Badges, Date, Title & Meta cleanly below the flyer) -->
+              <div class="flex flex-col flex-grow px-1">
+                <!-- Category & Modality Pills -->
+                <div class="flex flex-wrap items-center gap-1.5 mb-3">
                   <span
-                    class="inline-flex items-center px-3.5 py-1.5 rounded-[9999px] font-headline text-[11px] font-extrabold uppercase tracking-wider bg-white text-[#1b4d4f] shadow-md truncate max-w-[65%]"
+                    class="inline-flex items-center px-3 py-1 rounded-[9999px] font-headline text-[10px] font-extrabold uppercase tracking-wider bg-[#eaf2f1] text-[#1b4d4f]"
                   >
                     {{ event.category }}
                   </span>
                   <span
-                    class="inline-flex items-center px-3 py-1 rounded-[9999px] font-headline text-[10px] font-bold uppercase tracking-wider bg-[#1b4d4f]/80 backdrop-blur-md text-white border border-white/20 shrink-0"
+                    class="inline-flex items-center px-2.5 py-1 rounded-[9999px] font-headline text-[10px] font-bold uppercase tracking-wider bg-[#1b4d4f] text-white"
                   >
                     {{ event.modality === 'virtual' ? 'Virtual' : 'Presencial' }}
                   </span>
                 </div>
 
-                <!-- Date & Location Overlay -->
-                <div class="absolute bottom-4 left-4 right-4 text-white">
-                  <span
-                    class="inline-block font-headline text-[11px] font-extrabold tracking-widest uppercase bg-[#d49e35] text-[#1b4d4f] px-3 py-0.5 rounded-[9999px] mb-1.5"
-                  >
-                    {{ event.datePill }}
-                  </span>
-                  <p class="text-sm font-medium text-white/95 flex items-center gap-1.5 truncate">
+                <h2
+                  class="font-headline font-extrabold text-xl text-[#1b4d4f] group-hover:text-[#007681] smooth-transition leading-snug mb-2"
+                >
+                  {{ event.title }}
+                </h2>
+
+                <!-- Date, Time & Location -->
+                <div class="space-y-1 mb-3 text-xs font-semibold text-[#404848]">
+                  <p class="flex items-center gap-1.5 text-[#1b4d4f]">
                     <span class="material-symbols-outlined text-sm text-[#d49e35] shrink-0">
+                      calendar_today
+                    </span>
+                    <span class="uppercase font-headline text-[11px] font-extrabold tracking-wide">
+                      {{ event.datePill }}
+                    </span>
+                  </p>
+                  <p class="flex items-center gap-1.5 truncate">
+                    <span class="material-symbols-outlined text-sm text-[#007681] shrink-0">
                       {{ event.modality === 'virtual' ? 'laptop_mac' : 'schedule' }}
                     </span>
                     <span class="truncate">{{ event.time }} • {{ event.location }}</span>
                   </p>
                 </div>
-              </div>
 
-              <!-- Card Content -->
-              <div class="flex flex-col flex-grow px-1">
-                <h2
-                  class="font-headline font-bold text-xl sm:text-2xl text-[#1c2424] group-hover:text-[#1b4d4f] smooth-transition leading-tight mb-2.5"
+                <p
+                  v-if="event.desc && event.desc !== 'Sin descripción disponible.'"
+                  class="text-[#1c2424]/70 text-sm leading-relaxed font-normal line-clamp-2 mb-5 text-justify"
                 >
-                  {{ event.title }}
-                </h2>
-                <p class="text-[#1c2424]/70 text-sm leading-relaxed font-normal line-clamp-3 mb-6 text-justify">
                   {{ event.desc }}
                 </p>
 
-                <div class="mt-auto pt-2">
+                <div class="mt-auto pt-3">
                   <a
                     :href="'#events/' + event.slug"
                     @click.stop
-                    class="w-full inline-flex items-center justify-center gap-2 py-3.5 px-5 rounded-[9999px] font-headline text-xs font-extrabold uppercase tracking-wider bg-[#1b4d4f] text-white group-hover:bg-[#007681] smooth-transition shadow-sm active:scale-95 cursor-pointer"
+                    class="w-full inline-flex items-center justify-center gap-2 py-3 px-5 rounded-[9999px] font-headline text-xs font-extrabold uppercase tracking-wider bg-[#1b4d4f] text-white group-hover:bg-[#007681] smooth-transition shadow-sm active:scale-95 cursor-pointer"
                   >
                     <span>Ver detalles</span>
                     <span

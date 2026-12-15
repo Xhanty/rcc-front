@@ -41,6 +41,23 @@ const orgChart = ref<OrgTier[]>([])
 const isLoading = ref(true)
 const brokenPhotos = ref<Record<number, boolean>>({})
 const selectedMember = ref<{ member: OrgMember; tierLabel: string } | null>(null)
+const isJesusFocused = ref(false)
+
+const toggleJesusFocus = () => {
+  isJesusFocused.value = !isJesusFocused.value
+}
+
+const handleJesusPointerEnter = (e: PointerEvent) => {
+  if (e.pointerType === 'mouse') {
+    isJesusFocused.value = true
+  }
+}
+
+const handleJesusPointerLeave = (e: PointerEvent) => {
+  if (e.pointerType === 'mouse') {
+    isJesusFocused.value = false
+  }
+}
 
 const jesusHead: OrgMember = {
   id: 0,
@@ -713,47 +730,153 @@ onUnmounted(() => {
       </transition>
     </Teleport>
 
-    <!-- Call to Action Banner -->
+    <!-- Call to Action Banner (Editorial Split with Welcoming Jesus Artwork) -->
     <section class="max-w-7xl mx-auto px-6 lg:px-12 py-14 pb-20">
       <div
         v-reveal="{ direction: 'scale', delay: 80 }"
-        class="bg-[#1b4d4f] text-white rounded-[2.5rem] p-8 sm:p-14 lg:p-16 relative overflow-hidden shadow-xl shadow-[#1b4d4f]/20"
+        class="bg-gradient-to-br from-[#1b4d4f] via-[#153e40] to-[#0f2f31] text-white rounded-[2.5rem] p-7 sm:p-12 lg:p-14 relative overflow-hidden shadow-2xl shadow-[#1b4d4f]/25 border border-[#d49e35]/25"
       >
+        <!-- Ambient Golden & Teal Glows -->
         <div
-          class="absolute -right-16 -bottom-16 w-80 h-80 rounded-[9999px] bg-[#007681]/40 blur-3xl pointer-events-none"
+          aria-hidden="true"
+          class="absolute -right-20 -bottom-20 w-96 h-96 rounded-[9999px] bg-[#d49e35]/15 blur-3xl pointer-events-none"
+        ></div>
+        <div
+          aria-hidden="true"
+          class="absolute -left-16 -top-16 w-72 h-72 rounded-[9999px] bg-[#007681]/30 blur-3xl pointer-events-none"
         ></div>
 
-        <div class="relative z-10 max-w-3xl mx-auto text-center space-y-6">
-          <span
-            class="inline-block px-4 py-1.5 rounded-[9999px] bg-[#d49e35] text-[#1b1c1c] font-headline text-xs font-black uppercase tracking-widest"
-          >
-            Bienvenido a Casa
-          </span>
-
-          <h2
-            class="font-headline font-black text-3xl sm:text-5xl lg:text-6xl text-white uppercase tracking-tight leading-tight"
-          >
-            ¿Quieres ser parte de nuestra historia?
-          </h2>
-
-          <p class="text-white/80 text-base sm:text-lg max-w-xl mx-auto font-normal leading-relaxed">
-            Estamos con las puertas y el corazón abiertos para recibirte en nuestra próxima asamblea
-            de oración, formación y adoración.
-          </p>
-
-          <div class="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
-            <a
-              href="#events"
-              class="w-full sm:w-auto bg-[#d49e35] text-[#1b1c1c] hover:bg-[#e2ac41] px-8 py-4 rounded-[9999px] font-headline font-black text-xs uppercase tracking-widest smooth-transition shadow-md active:scale-95 text-center"
+        <div class="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+          <!-- Left: Invitation Copy & CTAs -->
+          <div class="lg:col-span-7 text-center lg:text-left space-y-5 order-2 lg:order-1">
+            <span
+              class="inline-flex items-center gap-2 px-4 py-1.5 rounded-[9999px] bg-[#d49e35] text-[#102e30] font-headline text-xs font-black uppercase tracking-widest shadow-sm"
             >
-              Ver Calendario de Asambleas
-            </a>
-            <a
-              href="#contact"
-              class="w-full sm:w-auto border-2 border-white text-white hover:bg-white hover:text-[#1b4d4f] px-8 py-4 rounded-[9999px] font-headline font-bold text-xs uppercase tracking-widest smooth-transition active:scale-95 text-center"
+              <span class="material-symbols-outlined text-sm" style="font-variation-settings: 'FILL' 1;">
+                auto_awesome
+              </span>
+              <span>Bienvenido a Casa</span>
+            </span>
+
+            <h2
+              class="font-headline font-black text-3xl sm:text-5xl lg:text-[54px] text-white uppercase tracking-tight leading-[1.06]"
             >
-              Escríbenos Directamente
-            </a>
+              ¿Quieres ser parte de
+              <span class="text-[#f3d078]">nuestra historia?</span>
+            </h2>
+
+            <p class="text-white/85 text-base sm:text-lg max-w-xl mx-auto lg:mx-0 font-normal leading-relaxed">
+              Jesús te espera con los brazos abiertos. Estamos con las puertas y el corazón
+              dispuestos para recibirte en nuestra próxima asamblea de oración, formación y
+              adoración.
+            </p>
+
+            <div class="flex flex-col sm:flex-row items-center lg:items-start justify-center lg:justify-start gap-3.5 pt-3">
+              <a
+                href="#events"
+                class="w-full sm:w-auto bg-[#d49e35] text-[#102e30] hover:bg-[#e5b34b] px-7 py-4 rounded-[9999px] font-headline font-black text-xs uppercase tracking-widest smooth-transition shadow-lg shadow-black/20 active:scale-95 text-center inline-flex items-center justify-center gap-2"
+              >
+                <span class="material-symbols-outlined text-base">calendar_month</span>
+                <span>Ver Calendario de Asambleas</span>
+              </a>
+              <a
+                href="#contact"
+                class="w-full sm:w-auto border-2 border-white/75 text-white hover:bg-white hover:text-[#1b4d4f] px-7 py-4 rounded-[9999px] font-headline font-bold text-xs uppercase tracking-widest smooth-transition active:scale-95 text-center"
+              >
+                Escríbenos Directamente
+              </a>
+            </div>
+          </div>
+
+          <!-- Right: Radiant Interactive Artwork of Jesus Extending a Welcoming Invitation -->
+          <div class="lg:col-span-5 flex justify-center order-1 lg:order-2">
+            <div
+              role="button"
+              tabindex="0"
+              :aria-pressed="isJesusFocused"
+              aria-label="Jesucristo — Pasa el cursor o toca para acercarte a su rostro"
+              @pointerenter="handleJesusPointerEnter"
+              @pointerleave="handleJesusPointerLeave"
+              @click="toggleJesusFocus"
+              @keydown.enter.prevent="toggleJesusFocus"
+              @keydown.space.prevent="toggleJesusFocus"
+              class="relative w-full max-w-[320px] sm:max-w-[360px] cursor-pointer select-none"
+            >
+              <div
+                aria-hidden="true"
+                :class="[
+                  'absolute -inset-2.5 rounded-[2.2rem] bg-gradient-to-tr from-[#d49e35]/50 via-[#f3d078]/25 to-transparent blur-xl transition-opacity duration-700 pointer-events-none',
+                  isJesusFocused ? 'opacity-100' : 'opacity-65'
+                ]"
+              ></div>
+
+              <div
+                :class="[
+                  'relative rounded-[2rem] overflow-hidden aspect-[4/5] border-2 shadow-2xl shadow-black/40 bg-[#12383A] transition-colors duration-700',
+                  isJesusFocused ? 'border-[#f3d078]/85' : 'border-[#d49e35]/50'
+                ]"
+              >
+                <!-- Zoom container anchored to Jesus's face so eyes & halo glide smoothly closer -->
+                <div
+                  class="relative w-full h-full transition-transform duration-1000 ease-out will-change-transform"
+                  :class="isJesusFocused ? 'scale-[1.22]' : 'scale-100'"
+                  style="transform-origin: 48.5% 27%;"
+                >
+                  <img
+                    src="/img/jesus-invitacion.jpg"
+                    alt="Jesucristo extendiendo sus brazos en señal de bienvenida"
+                    :class="[
+                      'w-full h-full object-cover object-top transition-[filter] duration-1000 ease-out',
+                      isJesusFocused
+                        ? 'brightness-[1.09] contrast-[1.09] saturate-[1.12]'
+                        : 'brightness-100 contrast-100 saturate-100'
+                    ]"
+                  />
+
+                  <!-- Soft radiant halo intensification behind His head -->
+                  <div
+                    aria-hidden="true"
+                    class="pointer-events-none absolute inset-0 transition-opacity duration-1000 ease-out"
+                    :class="isJesusFocused ? 'opacity-100' : 'opacity-0'"
+                    style="
+                      background: radial-gradient(
+                        circle at 49% 29%,
+                        rgba(255, 241, 196, 0.28) 0%,
+                        rgba(243, 208, 120, 0.12) 26%,
+                        transparent 56%
+                      );
+                    "
+                  ></div>
+
+                  <!-- Delicate living catchlight sparkle in Jesus's eyes -->
+                  <span
+                    aria-hidden="true"
+                    class="jesus-eye-glint pointer-events-none absolute"
+                    :class="{ 'is-shining': isJesusFocused }"
+                    style="left: 44.6%; top: 30.8%;"
+                  ></span>
+                  <span
+                    aria-hidden="true"
+                    class="jesus-eye-glint pointer-events-none absolute"
+                    :class="{ 'is-shining': isJesusFocused }"
+                    style="left: 52.8%; top: 30.8%; animation-delay: 0.35s;"
+                  ></span>
+                </div>
+
+                <div
+                  class="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#0d2729]/95 via-[#0d2729]/45 to-transparent pointer-events-none"
+                ></div>
+                <div class="absolute bottom-4 left-4 right-4 text-center pointer-events-none">
+                  <p class="text-xs sm:text-sm italic text-[#f3d078] font-medium drop-shadow transition-all duration-500">
+                    {{
+                      isJesusFocused
+                        ? '«...y yo les daré descanso» — Mateo 11, 28'
+                        : '«Vengan a mí...» — Mateo 11, 28'
+                    }}
+                  </p>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -775,5 +898,45 @@ onUnmounted(() => {
 .fade-enter-from,
 .fade-leave-to {
   opacity: 0;
+}
+
+.jesus-eye-glint {
+  width: 9px;
+  height: 9px;
+  transform: translate(-50%, -50%) scale(0.4);
+  border-radius: 9999px;
+  background: radial-gradient(
+    circle,
+    rgba(255, 255, 255, 0.95) 0%,
+    rgba(255, 244, 200, 0.65) 38%,
+    transparent 74%
+  );
+  box-shadow: 0 0 8px 1px rgba(255, 240, 185, 0.7);
+  opacity: 0;
+  transition: opacity 0.7s ease, transform 0.7s ease;
+}
+
+.jesus-eye-glint.is-shining {
+  opacity: 0.92;
+  transform: translate(-50%, -50%) scale(1);
+  animation: eyeSparkle 2.8s ease-in-out infinite;
+}
+
+@keyframes eyeSparkle {
+  0%,
+  100% {
+    opacity: 0.75;
+    transform: translate(-50%, -50%) scale(0.92);
+  }
+  50% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.12);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jesus-eye-glint.is-shining {
+    animation: none;
+  }
 }
 </style>

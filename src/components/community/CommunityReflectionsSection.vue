@@ -307,64 +307,183 @@ onMounted(() => {
       <div class="max-w-7xl mx-auto">
         <div
           v-reveal="{ direction: 'scale', delay: 70 }"
-          class="bg-[#1b4d4f] text-white rounded-[2.5rem] p-8 sm:p-14 shadow-2xl shadow-[#1b4d4f]/20 relative overflow-hidden flex flex-col lg:flex-row items-center justify-between gap-10"
+          class="bg-gradient-to-br from-[#1b4d4f] via-[#153e40] to-[#0f2f31] text-white rounded-[2.5rem] p-8 sm:p-12 lg:p-14 shadow-2xl shadow-[#1b4d4f]/20 border border-[#d49e35]/20 relative overflow-hidden"
         >
+          <!-- Ambient Glows -->
           <div
-            class="absolute -right-20 -bottom-20 w-80 h-80 rounded-[9999px] bg-[#d49e35]/15 blur-2xl pointer-events-none"
+            aria-hidden="true"
+            class="absolute -right-20 -bottom-20 w-80 h-80 rounded-[9999px] bg-[#d49e35]/15 blur-3xl pointer-events-none"
+          ></div>
+          <div
+            aria-hidden="true"
+            class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-64 rounded-[9999px] bg-[#007681]/20 blur-3xl pointer-events-none"
           ></div>
 
-          <div class="relative z-10 space-y-4 max-w-2xl text-center lg:text-left">
-            <div
-              class="inline-flex items-center gap-2 px-4 py-1.5 rounded-[9999px] bg-[#d49e35]/20 text-[#d49e35] font-headline text-xs uppercase tracking-wider font-extrabold"
-            >
-              <span class="material-symbols-outlined text-base">favorite</span>
-              <span>Buzón de Intercesión Comunitaria</span>
+          <!-- Subtle Ascending Paper Airplane & Dashed Prayer Trail Watermark -->
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 640 280"
+            fill="none"
+            class="hidden lg:block absolute right-0 top-0 h-full w-[58%] pointer-events-none select-none opacity-80"
+          >
+            <!-- Graceful Dashed Light Trail -->
+            <path
+              d="M 10 245 C 95 235, 130 160, 210 150 C 285 140, 260 205, 325 190 C 395 172, 435 95, 520 58"
+              stroke="url(#prayerTrailGrad)"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-dasharray="6 8"
+            />
+            <!-- Subtle Floating Sparkles -->
+            <circle cx="195" cy="128" r="2.5" fill="#f3d078" opacity="0.65" />
+            <circle cx="355" cy="112" r="2" fill="#99f0fc" opacity="0.5" />
+            <circle cx="468" cy="42" r="3" fill="#f3d078" opacity="0.75" />
+            <path
+              d="M 442 78 L 445 70 L 448 78 L 456 81 L 448 84 L 445 92 L 442 84 L 434 81 Z"
+              fill="#f3d078"
+              opacity="0.55"
+            />
+            <path
+              d="M 248 84 L 250 79 L 252 84 L 257 86 L 252 88 L 250 93 L 248 88 L 243 86 Z"
+              fill="#ffffff"
+              opacity="0.3"
+            />
+            <!-- Hand-Folded Golden Paper Airplane -->
+            <g class="prayer-plane-float" transform="translate(522, 24) rotate(-14)">
+              <path
+                d="M 0 28 L 76 0 L 46 58 L 31 36 Z"
+                fill="url(#planeTopGrad)"
+                stroke="#f3d078"
+                stroke-width="1.2"
+                stroke-linejoin="round"
+              />
+              <path
+                d="M 76 0 L 31 36 L 35 55 L 46 43"
+                fill="#12383A"
+                fill-opacity="0.55"
+                stroke="#f3d078"
+                stroke-width="1.2"
+                stroke-linejoin="round"
+              />
+              <path
+                d="M 76 0 L 24 31"
+                stroke="#fff7df"
+                stroke-width="1"
+                stroke-opacity="0.7"
+              />
+            </g>
+            <!-- Subtle Sealed Prayer Letter Outline in Background -->
+            <g opacity="0.14" transform="translate(215, 165) rotate(-8)">
+              <rect
+                x="0"
+                y="0"
+                width="92"
+                height="62"
+                rx="10"
+                stroke="#f3d078"
+                stroke-width="1.75"
+                fill="#ffffff"
+                fill-opacity="0.06"
+              />
+              <path
+                d="M 5 8 L 46 37 L 87 8"
+                stroke="#f3d078"
+                stroke-width="1.75"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+              <circle cx="46" cy="36" r="7" fill="#d49e35" fill-opacity="0.65" />
+            </g>
+            <defs>
+              <linearGradient id="prayerTrailGrad" x1="10" y1="245" x2="520" y2="58" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#d49e35" stop-opacity="0" />
+                <stop offset="45%" stop-color="#f3d078" stop-opacity="0.45" />
+                <stop offset="100%" stop-color="#f3d078" stop-opacity="0.9" />
+              </linearGradient>
+              <linearGradient id="planeTopGrad" x1="0" y1="28" x2="76" y2="0" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#d49e35" stop-opacity="0.28" />
+                <stop offset="100%" stop-color="#f3d078" stop-opacity="0.72" />
+              </linearGradient>
+            </defs>
+          </svg>
+
+          <div class="relative z-10 grid grid-cols-1 lg:grid-cols-12 items-center gap-8 lg:gap-10">
+            <!-- Left: Editorial Copy -->
+            <div class="lg:col-span-7 space-y-4 text-center lg:text-left">
+              <div
+                class="inline-flex items-center gap-2 px-4 py-1.5 rounded-[9999px] bg-[#d49e35]/20 border border-[#d49e35]/30 text-[#f3d078] font-headline text-xs uppercase tracking-wider font-extrabold"
+              >
+                <span class="material-symbols-outlined text-base">favorite</span>
+                <span>Buzón de Intercesión Comunitaria</span>
+              </div>
+
+              <h2
+                class="font-headline text-3xl sm:text-4xl lg:text-5xl font-black uppercase tracking-tight text-white leading-tight"
+              >
+                ¿Tienes una Intención <br class="hidden sm:inline" />
+                <span class="text-[#d49e35]">en el Corazón?</span>
+              </h2>
+
+              <p class="text-base sm:text-lg text-white/85 leading-relaxed text-justify max-w-xl mx-auto lg:mx-0">
+                Nuestro equipo de intercesores ora cada mañana por las peticiones recibidas. Además,
+                tus intenciones serán presentadas solemnemente ante el Santísimo Sacramento en la
+                próxima Asamblea de Alabanza.
+              </p>
+
+              <div
+                class="flex flex-wrap items-center justify-center lg:justify-start gap-4 pt-2 text-white/80 text-xs sm:text-sm font-medium"
+              >
+                <span class="flex items-center gap-1.5">
+                  <span class="material-symbols-outlined text-[#d49e35] text-lg">lock</span>
+                  100% Confidencial
+                </span>
+                <span>•</span>
+                <span class="flex items-center gap-1.5">
+                  <span class="material-symbols-outlined text-[#d49e35] text-lg">volunteer_activism</span>
+                  Oración Continua 24/7
+                </span>
+              </div>
             </div>
 
-            <h2
-              class="font-headline text-3xl sm:text-4xl lg:text-5xl font-black uppercase tracking-tight text-white leading-tight"
-            >
-              ¿Tienes una Intención <br class="hidden sm:inline" />
-              <span class="text-[#d49e35]">en el Corazón?</span>
-            </h2>
+            <!-- Right: Subtle Glass Action Card with Floating Letter Icon -->
+            <div class="lg:col-span-5 flex flex-col items-center lg:items-end">
+              <div
+                class="w-full max-w-sm bg-white/[0.07] backdrop-blur-md border border-white/15 rounded-3xl p-6 space-y-3.5 shadow-xl"
+              >
+                <div class="flex items-center gap-3 pb-2 border-b border-white/10">
+                  <span
+                    class="w-10 h-10 rounded-2xl bg-[#d49e35]/20 border border-[#d49e35]/40 text-[#f3d078] flex items-center justify-center shrink-0"
+                  >
+                    <span class="material-symbols-outlined text-xl">mark_email_unread</span>
+                  </span>
+                  <div class="text-left">
+                    <span class="block font-headline text-xs font-extrabold uppercase tracking-wider text-white">
+                      Tu carta al cielo
+                    </span>
+                    <span class="block text-[11px] text-white/70">
+                      Envíala de forma anónima o con tus datos
+                    </span>
+                  </div>
+                </div>
 
-            <p class="text-base sm:text-lg text-white/80 leading-relaxed text-justify">
-              Nuestro equipo de intercesores ora cada mañana por las peticiones recibidas. Además,
-              tus intenciones serán presentadas solemnemente ante el Santísimo Sacramento en la
-              próxima Asamblea de Alabanza.
-            </p>
+                <button
+                  type="button"
+                  @click="openPrayerModal"
+                  class="w-full px-6 py-3.5 rounded-[9999px] bg-[#d49e35] hover:bg-[#e5b34b] text-[#102e30] font-headline text-xs uppercase font-black tracking-wider shadow-lg shadow-black/20 smooth-transition hover:scale-[1.02] active:scale-95 flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <span class="material-symbols-outlined text-lg">send</span>
+                  <span>Enviar Petición de Oración</span>
+                </button>
 
-            <div
-              class="flex flex-wrap items-center justify-center lg:justify-start gap-4 pt-2 text-white/75 text-xs sm:text-sm font-medium"
-            >
-              <span class="flex items-center gap-1.5">
-                <span class="material-symbols-outlined text-[#d49e35] text-lg">lock</span>
-                100% Confidencial
-              </span>
-              <span>•</span>
-              <span class="flex items-center gap-1.5">
-                <span class="material-symbols-outlined text-[#d49e35] text-lg">volunteer_activism</span>
-                Oración Continua 24/7
-              </span>
+                <a
+                  href="#ministries"
+                  class="w-full px-6 py-3.5 rounded-[9999px] bg-white/10 hover:bg-white/20 border border-white/15 text-white font-headline text-xs uppercase font-extrabold tracking-wider smooth-transition flex items-center justify-center gap-2"
+                >
+                  <span class="material-symbols-outlined text-lg">volunteer_activism</span>
+                  <span>Unirme al Equipo de Intercesión</span>
+                </a>
+              </div>
             </div>
-          </div>
-
-          <div class="relative z-10 w-full lg:w-auto shrink-0 flex flex-col gap-3">
-            <button
-              type="button"
-              @click="openPrayerModal"
-              class="px-8 py-4 rounded-[9999px] bg-[#d49e35] hover:bg-[#b88527] text-white font-headline text-xs uppercase font-extrabold tracking-wider shadow-xl smooth-transition hover:scale-105 active:scale-95 flex items-center justify-center gap-2 cursor-pointer"
-            >
-              <span class="material-symbols-outlined text-xl">send</span>
-              <span>Enviar Petición de Oración</span>
-            </button>
-            <a
-              href="#ministries"
-              class="px-8 py-4 rounded-[9999px] bg-white/10 hover:bg-white/20 text-white font-headline text-xs uppercase font-extrabold tracking-wider smooth-transition flex items-center justify-center gap-2"
-            >
-              <span class="material-symbols-outlined text-xl">volunteer_activism</span>
-              <span>Unirme al Equipo de Intercesión</span>
-            </a>
           </div>
         </div>
       </div>
@@ -514,5 +633,24 @@ onMounted(() => {
 .rich-text :deep(strong) {
   color: #1b4d4f;
   font-weight: 700;
+}
+
+@keyframes prayerFloat {
+  0%, 100% {
+    transform: translate(522px, 24px) rotate(-14deg);
+  }
+  50% {
+    transform: translate(528px, 16px) rotate(-11deg);
+  }
+}
+
+.prayer-plane-float {
+  animation: prayerFloat 5.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .prayer-plane-float {
+    animation: none;
+  }
 }
 </style>

@@ -1,4 +1,24 @@
 <script setup lang="ts">
+import { ref } from 'vue'
+
+const isJourneyActive = ref(false)
+
+const toggleJourney = () => {
+  isJourneyActive.value = !isJourneyActive.value
+}
+
+const handleJourneyPointerEnter = (e: PointerEvent) => {
+  if (e.pointerType === 'mouse') {
+    isJourneyActive.value = true
+  }
+}
+
+const handleJourneyPointerLeave = (e: PointerEvent) => {
+  if (e.pointerType === 'mouse') {
+    isJourneyActive.value = false
+  }
+}
+
 const pillars = [
   {
     icon: 'auto_awesome',
@@ -45,10 +65,10 @@ const pillars = [
           <!-- Left: Overlapping Photo with Rotating Stamp Badge -->
           <div v-reveal="{ direction: 'left', delay: 80 }" class="lg:col-span-6 relative">
             <div
-              class="relative z-10 rounded-3xl overflow-hidden shadow-2xl aspect-[4/5] max-w-md mx-auto lg:max-w-none border border-white/10 group">
-              <img v-parallax="{ range: 36, scale: 1.14 }" alt="Fraternidad Resucitados"
-                class="w-full h-full object-cover"
-                src="https://lh3.googleusercontent.com/aida-public/AB6AXuAYIHMeilTFwZE7b_BTHptrz9qprlZBy9mTnDJr4qhxfM8sMKPyL3ogFXL0-4FXhvBnhA9eq1oOe0p3tVfsc1gH3vM-J-Fn7rfH9xjcJ1g12CAr2PKzfaxdKZHpPU3yVsYc8R94IQgX-K41XM306CAiPXtZAvSpOKOR4O30aMJIF4k1wmZOwW-nI_Vf-cuWp0E26MSyW2-7LEApjLsaie91YnHqHB6bR-JwAKA5a3p2QJH_lkoTYBnCb54BA_312ZOXSPhRcSvMvHiG" />
+              class="relative z-10 rounded-3xl overflow-hidden shadow-2xl aspect-[4/3] max-w-xl mx-auto lg:max-w-none border border-white/10 group">
+              <img v-parallax="{ range: 18, scale: 1.06 }" alt="Familia y miembros de la comunidad Resucitados RCC"
+                class="w-full h-full object-cover object-center"
+                src="/img/comunidad-resucitados.jpg" />
               <div
                 class="absolute inset-0 bg-gradient-to-t from-[#133738]/90 via-transparent to-transparent pointer-events-none">
               </div>
@@ -114,16 +134,6 @@ const pillars = [
                 </p>
               </div>
             </div>
-
-            <div>
-              <a href="#ministries"
-                class="inline-flex items-center gap-2 px-7 py-3.5 rounded-[9999px] border-2 border-white/40 text-white font-headline text-xs font-extrabold tracking-widest uppercase hover:bg-white hover:text-[#1B4D4F] smooth-transition active:scale-95 group">
-                <span>Explora los Carismas</span>
-                <span class="material-symbols-outlined text-sm group-hover:translate-x-1 smooth-transition">
-                  arrow_forward
-                </span>
-              </a>
-            </div>
           </div>
         </div>
       </div>
@@ -137,24 +147,51 @@ const pillars = [
             ¿Buscas una experiencia <br />
             <span class="text-[#D49E35]">que cambie tu vida?</span>
           </h2>
-          <p class="text-white/80 text-base sm:text-lg max-w-xl font-normal leading-relaxed text-justify">
-            Aquí no vienes a ser un espectador. Vienes a encontrarte con Dios, sanar el corazón, fortalecer tu fe,
-            construir amistades auténticas y descubrir el propósito que Él tiene para tu vida.
-            <br>
-            <br>
-            Somos una familia que ora, celebra, aprende, sirve y anuncia que ¡Jesús está vivo y sigue transformando
-            vidas!
-            <br>
-            <br>
-            VEN A VIVIR ESTA EXPERIENCIA CON NOSOTROS.
-            <br>
-            <br>
-            📅 Todos los miércoles
-            <br>
-            🕖 7:00 p. m.
-            <br>
-            📍 Casa Palotinos – Calle 60 #50-16, Prado Centro, Medellín.
-          </p>
+          <div class="space-y-4 max-w-xl text-base sm:text-lg leading-relaxed text-justify">
+            <p class="text-white/85">
+              Aquí no vienes a ser un espectador. Vienes a
+              <strong class="text-white font-semibold">encontrarte con Dios</strong>, sanar el
+              corazón, fortalecer tu fe, construir amistades auténticas y descubrir el
+              <strong class="text-white font-semibold">propósito que Él tiene para tu vida</strong>.
+            </p>
+
+            <p class="text-white/85">
+              Somos una familia que ora, celebra, aprende, sirve y anuncia que
+              <strong class="text-[#F3D078] font-bold">¡Jesús está vivo y sigue transformando vidas!</strong>
+            </p>
+
+            <p class="font-headline text-xs sm:text-sm font-extrabold tracking-[0.16em] text-[#D49E35] uppercase pt-1 text-left">
+              Ven a vivir esta experiencia con nosotros.
+            </p>
+
+            <!-- Meeting Details with Brand Icons -->
+            <ul class="space-y-2.5 pt-1 text-sm sm:text-base text-white/95 font-medium text-left">
+              <li class="flex items-center gap-3">
+                <span
+                  class="w-8 h-8 rounded-xl bg-[#D49E35]/15 border border-[#D49E35]/30 text-[#D49E35] flex items-center justify-center shrink-0"
+                >
+                  <span class="material-symbols-outlined text-base">calendar_month</span>
+                </span>
+                <span>Todos los miércoles</span>
+              </li>
+              <li class="flex items-center gap-3">
+                <span
+                  class="w-8 h-8 rounded-xl bg-[#D49E35]/15 border border-[#D49E35]/30 text-[#D49E35] flex items-center justify-center shrink-0"
+                >
+                  <span class="material-symbols-outlined text-base">schedule</span>
+                </span>
+                <span>7:00 p. m.</span>
+              </li>
+              <li class="flex items-center gap-3">
+                <span
+                  class="w-8 h-8 rounded-xl bg-[#D49E35]/15 border border-[#D49E35]/30 text-[#D49E35] flex items-center justify-center shrink-0"
+                >
+                  <span class="material-symbols-outlined text-base">location_on</span>
+                </span>
+                <span>Casa Palotinos – Calle 60 #50-16, Prado Centro, Medellín.</span>
+              </li>
+            </ul>
+          </div>
           <div class="pt-2">
             <a href="#events"
               class="inline-flex items-center gap-2 px-7 py-3.5 rounded-[9999px] border-2 border-white/40 text-white font-headline text-xs font-extrabold tracking-widest uppercase hover:bg-[#D49E35] hover:border-[#D49E35] hover:text-[#1B4D4F] smooth-transition active:scale-95">
@@ -164,13 +201,105 @@ const pillars = [
         </div>
 
         <div v-reveal="{ direction: 'right', delay: 140 }" class="lg:col-span-5">
-          <div class="relative rounded-3xl overflow-hidden shadow-2xl aspect-[16/10] border border-white/15 group">
-            <img v-parallax="{ range: 30, scale: 1.14 }" alt="Asamblea orando con manos alzadas"
-              class="w-full h-full object-cover"
-              src="https://lh3.googleusercontent.com/aida-public/AB6AXuBtxHmagb9p8GT11aii9zC9ND7V3ZfLkUJ05-fF6gbB_cPsu-znSKG_fYNrO-SnUAbGMjnjdaOXpgUDHbZDOQw0teSWrt2jpLPCBjME6jiSBMmB5i9tKpZcsm2X-fQ93NVY2gvUVut-lHoIikfDmOZpBMxiNDwNpQEhXppw_VN2XlpPX2lb7abK30Ij-xjxRcq0QjsNepvOXvYnIKvpFfknP_72ZhIckjV9GRymGmdGXOIUWgQOgNPHCput85hxvzELm_zji82yjB3P" />
+          <div
+            role="button"
+            tabindex="0"
+            :aria-pressed="isJourneyActive"
+            aria-label="Caminar y confiar en Jesús — Pasa el cursor o toca para iluminar el camino"
+            @pointerenter="handleJourneyPointerEnter"
+            @pointerleave="handleJourneyPointerLeave"
+            @click="toggleJourney"
+            @keydown.enter.prevent="toggleJourney"
+            @keydown.space.prevent="toggleJourney"
+            :class="[
+              'relative rounded-3xl overflow-hidden shadow-2xl aspect-[16/10] border-2 cursor-pointer select-none transition-all duration-700 bg-[#0d2729]',
+              isJourneyActive
+                ? 'border-[#f3d078]/75 shadow-[#d49e35]/30'
+                : 'border-white/15'
+            ]"
+          >
+            <!-- Layer 1 (Resting): Real Resucitados Adoration photo (neutralized, natural tone without blue cast) -->
+            <img
+              alt="Adoración al Santísimo Sacramento en la comunidad Resucitados RCC"
+              src="/img/adoracion-santisimo.jpg"
+              :class="[
+                'w-full h-full object-cover object-center transition-transform duration-[1100ms] ease-out',
+                isJourneyActive ? 'scale-[1.03]' : 'scale-100'
+              ]"
+            />
+
+            <!-- Layer 2 (Active): Transforms into radiant golden Eucharistic light on hover / mobile tap -->
+            <img
+              alt=""
+              aria-hidden="true"
+              src="/img/adoracion-santisimo-dorada.jpg"
+              :class="[
+                'absolute inset-0 w-full h-full object-cover object-center transition-all duration-[1000ms] ease-out',
+                isJourneyActive
+                  ? 'opacity-100 scale-[1.03] brightness-[1.06] saturate-[1.15]'
+                  : 'opacity-0 scale-100'
+              ]"
+            />
+
+            <!-- Soft Golden Eucharistic Aura Radiating from the Monstrance -->
+            <div
+              aria-hidden="true"
+              :class="[
+                'dawn-sweep absolute inset-0 pointer-events-none mix-blend-screen transition-all duration-[1000ms] ease-out',
+                isJourneyActive ? 'dawn-sweep--active' : ''
+              ]"
+            ></div>
+
+            <!-- Subtle Bottom Vignette for Pill Readability -->
+            <div
+              aria-hidden="true"
+              class="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#0b2324]/85 via-[#0b2324]/25 to-transparent pointer-events-none"
+            ></div>
+
+            <!-- Interactive Caption Pill -->
+            <div class="absolute bottom-3.5 left-3.5 right-3.5 z-10 pointer-events-none">
+              <div
+                :class="[
+                  'inline-flex items-center gap-2 px-3.5 py-1.5 rounded-[9999px] backdrop-blur-md border text-[11px] font-headline font-bold tracking-wide transition-all duration-700 shadow-lg max-w-full',
+                  isJourneyActive
+                    ? 'bg-[#1b4d4f]/85 border-[#f3d078]/60 text-[#f3d078]'
+                    : 'bg-[#0d2729]/75 border-white/20 text-white/90'
+                ]"
+              >
+                <span
+                  class="material-symbols-outlined text-sm shrink-0"
+                  style="font-variation-settings: 'FILL' 1;"
+                >
+                  {{ isJourneyActive ? 'wb_sunny' : 'touch_app' }}
+                </span>
+                <span class="truncate">
+                  {{
+                    isJourneyActive
+                      ? '«Yo soy la luz del mundo» — Juan 8, 12'
+                      : 'Toca o pasa el cursor — Adora al Señor'
+                  }}
+                </span>
+              </div>
+            </div>
           </div>
         </div>
       </div>
     </section>
   </div>
 </template>
+
+<style scoped>
+.dawn-sweep {
+  background: radial-gradient(
+    circle at 46% 36%,
+    rgba(255, 236, 173, 0.52) 0%,
+    rgba(212, 158, 53, 0.24) 38%,
+    transparent 74%
+  );
+  opacity: 0;
+}
+
+.dawn-sweep--active {
+  opacity: 1;
+}
+</style>
