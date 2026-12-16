@@ -22,6 +22,7 @@ interface CommunityPoll {
   voted_option_id: number | null
   requires_registration: boolean
   has_option_images: boolean
+  banner_image_url: string | null
   options: PollOption[]
 }
 
@@ -119,6 +120,16 @@ const getBrowserFingerprint = (): string => {
 const voterToken = ref('')
 const voterFingerprint = ref('')
 const brokenOptionPhotos = ref<Record<number, boolean>>({})
+const brokenBanners = ref<Record<number, boolean>>({})
+
+const getPollBanner = (poll: CommunityPoll): string => {
+  if (brokenBanners.value[poll.id] || !poll.banner_image_url) return ''
+  return resolveEventImageUrl(poll.banner_image_url)
+}
+
+const markBannerBroken = (pollId: number) => {
+  brokenBanners.value = { ...brokenBanners.value, [pollId]: true }
+}
 
 const getOptionPhoto = (option: PollOption): string => {
   if (brokenOptionPhotos.value[option.id] || !option.image_url) return ''
@@ -159,6 +170,7 @@ const mapPoll = (raw: any): CommunityPoll => {
     voted_option_id: raw.voted_option_id ?? null,
     requires_registration: Boolean(raw.requires_registration),
     has_option_images: Boolean(raw.has_option_images) || mappedOptions.some((o) => Boolean(o.image_url)),
+    banner_image_url: raw.banner_image_url || null,
     options: mappedOptions
   }
 }
@@ -679,9 +691,30 @@ const submitVote = async (poll: CommunityPoll) => {
             v-for="(poll, pIdx) in polls"
             :key="poll.id"
             v-reveal="{ direction: 'up', delay: 60 + pIdx * 80 }"
-            class="bg-white rounded-3xl p-6 sm:p-8 shadow-md border border-[#1b4d4f]/10 flex flex-col justify-between gap-6"
+            class="bg-white rounded-3xl overflow-hidden shadow-md border border-[#1b4d4f]/10 flex flex-col justify-between"
           >
-            <div class="space-y-5">
+            <!-- Optional Poll Banner (full width, uncropped, zero text overlay) -->
+            <div
+              v-if="getPollBanner(poll)"
+              class="relative w-full aspect-[16/9] max-h-[300px] overflow-hidden bg-[#102e30] border-b border-[#1b4d4f]/10"
+            >
+              <!-- Soft blurred backdrop so non-16:9 banners blend naturally -->
+              <img
+                :src="getPollBanner(poll)"
+                alt=""
+                aria-hidden="true"
+                class="pointer-events-none absolute inset-0 w-full h-full object-cover scale-110 blur-xl opacity-45"
+              />
+              <img
+                :src="getPollBanner(poll)"
+                :alt="poll.question"
+                @error="markBannerBroken(poll.id)"
+                class="relative z-10 w-full h-full object-contain"
+              />
+            </div>
+
+            <div class="p-6 sm:p-8 flex-1 flex flex-col justify-between gap-6">
+              <div class="space-y-5">
               <!-- Poll Meta -->
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div class="flex flex-wrap items-center gap-2">
@@ -1185,6 +1218,7 @@ const submitVote = async (poll: CommunityPoll) => {
                     : 'Voto único registrado en esta encuesta'
                 }}
               </span>
+            </div>
             </div>
           </article>
         </div>
