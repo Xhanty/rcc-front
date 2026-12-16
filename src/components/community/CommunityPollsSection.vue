@@ -1012,14 +1012,14 @@ const submitVote = async (poll: CommunityPoll) => {
               <div v-if="isResultsMode(poll)" class="space-y-5">
                 <div
                   :class="[
-                    'grid grid-cols-1 gap-4 sm:gap-5',
+                    'grid grid-cols-1 gap-4 sm:gap-5 items-start',
                     getResultsQuestions(poll).length > 1 ? 'md:grid-cols-2' : ''
                   ]"
                 >
                   <div
                     v-for="(q, qIdx) in getResultsQuestions(poll)"
                     :key="q.id"
-                    class="rounded-2xl border border-[#1b4d4f]/12 bg-[#fcfdfd] p-4 sm:p-5 flex flex-col justify-between gap-4 shadow-sm"
+                    class="rounded-2xl border border-[#1b4d4f]/12 bg-[#fcfdfd] p-4 sm:p-5 flex flex-col justify-start gap-4 shadow-sm"
                   >
                     <!-- Category Header -->
                     <div class="flex items-start justify-between gap-3">
@@ -1168,11 +1168,15 @@ const submitVote = async (poll: CommunityPoll) => {
               <!-- MULTI-CATEGORY POLL FLOW (e.g. «🏆 ¡Llegaron LOS MÁS 2026!») -->
               <!-- ============================================================ -->
               <div v-else-if="poll.is_multi_question && poll.questions.length > 0" class="space-y-5">
-                <!-- Category Progress Bar & Horizontal Scrollable Stepper (scales smoothly up to 10+ categories) -->
+                <!-- Sequential Category Progress Bar (no manual skipping — strict order) -->
                 <div class="rounded-2xl bg-[#f6f9f8] p-3.5 sm:p-4 border border-[#1b4d4f]/10 space-y-2.5">
                   <div class="flex items-center justify-between gap-2 text-[11px] sm:text-xs font-headline font-extrabold uppercase tracking-wider">
                     <span class="text-[#1b4d4f]">
-                      Categoría {{ getActiveQuestionIndex(poll) + 1 }} de {{ poll.questions.length }}
+                      {{
+                        isAllQuestionsVoted(poll)
+                          ? `Completado (${poll.questions.length} de ${poll.questions.length})`
+                          : `Categoría ${getActiveQuestionIndex(poll) + 1} de ${poll.questions.length}`
+                      }}
                     </span>
                     <span class="text-[#007681]">
                       {{ getVotedQuestionsCount(poll) }} / {{ poll.questions.length }} votadas
@@ -1180,7 +1184,7 @@ const submitVote = async (poll: CommunityPoll) => {
                   </div>
 
                   <!-- Visual Progress Track -->
-                  <div class="w-full h-2 rounded-[9999px] bg-[#1b4d4f]/10 overflow-hidden">
+                  <div class="w-full h-2.5 rounded-[9999px] bg-[#1b4d4f]/10 overflow-hidden">
                     <div
                       class="h-full rounded-[9999px] bg-gradient-to-r from-[#1b4d4f] to-[#d49e35] transition-all duration-500"
                       :style="{
@@ -1188,58 +1192,60 @@ const submitVote = async (poll: CommunityPoll) => {
                       }"
                     ></div>
                   </div>
-
-                  <!-- Single-row Horizontal Scrollable Category Pills (never wraps into messy rows on mobile) -->
-                  <div class="flex items-center gap-1.5 overflow-x-auto pb-1 pt-0.5 category-pills-scroll">
-                    <button
-                      v-for="(q, qIdx) in poll.questions"
-                      :key="q.id"
-                      type="button"
-                      @click="setActiveQuestion(poll, qIdx)"
-                      :title="q.question"
-                      :class="[
-                        'shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-[9999px] font-headline text-[11px] font-extrabold uppercase tracking-wider smooth-transition cursor-pointer border',
-                        getActiveQuestionIndex(poll) === qIdx
-                          ? 'bg-[#1b4d4f] text-white border-[#1b4d4f] shadow-sm'
-                          : q.has_voted
-                            ? 'bg-emerald-50 text-emerald-800 border-emerald-300 hover:border-emerald-500'
-                            : 'bg-white text-[#1b4d4f] border-[#1b4d4f]/15 hover:border-[#1b4d4f]/40'
-                      ]"
-                    >
-                      <span
-                        v-if="q.has_voted"
-                        class="material-symbols-outlined text-xs"
-                        :class="getActiveQuestionIndex(poll) === qIdx ? 'text-[#f3d078]' : 'text-emerald-600'"
-                      >
-                        check_circle
-                      </span>
-                      <span>#{{ qIdx + 1 }}</span>
-                    </button>
-                  </div>
                 </div>
 
-                <!-- All Categories Completed Celebration Banner -->
+                <!-- All Categories Completed Celebration Banner + Summary of Choices -->
                 <div
                   v-if="isAllQuestionsVoted(poll)"
-                  class="rounded-2xl bg-gradient-to-br from-[#eaf2f1] to-[#fcf8ee] p-5 border border-[#d49e35]/35 text-center space-y-3"
+                  class="rounded-2xl bg-gradient-to-br from-[#eaf2f1] to-[#fcf8ee] p-5 sm:p-6 border border-[#d49e35]/35 space-y-4"
                 >
-                  <div
-                    class="w-12 h-12 rounded-[9999px] bg-[#d49e35] text-white flex items-center justify-center mx-auto shadow-md"
-                  >
-                    <span class="material-symbols-outlined text-2xl">emoji_events</span>
+                  <div class="text-center space-y-2">
+                    <div
+                      class="w-12 h-12 rounded-[9999px] bg-[#d49e35] text-white flex items-center justify-center mx-auto shadow-md"
+                    >
+                      <span class="material-symbols-outlined text-2xl">emoji_events</span>
+                    </div>
+                    <h4 class="font-headline font-extrabold text-lg sm:text-xl text-[#1b4d4f]">
+                      ¡Completaste todas las categorías!
+                    </h4>
+                    <p class="text-xs sm:text-sm text-[#404848] max-w-lg mx-auto">
+                      Gracias por participar en cada categoría. Aquí tienes el resumen de tus elecciones:
+                    </p>
                   </div>
-                  <h4 class="font-headline font-extrabold text-lg text-[#1b4d4f]">
-                    ¡Completaste todas las categorías!
-                  </h4>
-                  <p class="text-xs sm:text-sm text-[#404848] max-w-lg mx-auto">
-                    Gracias por participar en cada categoría. Puedes recorrer los números arriba para
-                    revisar tus elecciones.
-                  </p>
+
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                    <div
+                      v-for="(q, qIdx) in poll.questions"
+                      :key="q.id"
+                      class="flex items-center gap-3 p-3 rounded-xl bg-white/90 border border-[#1b4d4f]/10"
+                    >
+                      <img
+                        v-if="getQuestionVotedOption(q) && getOptionPhoto(getQuestionVotedOption(q)!)"
+                        :src="getOptionPhoto(getQuestionVotedOption(q)!)"
+                        :alt="getQuestionVotedOption(q)!.label"
+                        class="w-10 h-10 rounded-[9999px] object-cover object-top ring-2 ring-[#d49e35] shrink-0"
+                      />
+                      <div
+                        v-else
+                        class="w-10 h-10 rounded-[9999px] bg-[#1b4d4f] text-[#f3d078] flex items-center justify-center font-headline font-extrabold text-xs shrink-0"
+                      >
+                        #{{ qIdx + 1 }}
+                      </div>
+                      <div class="min-w-0">
+                        <span class="block text-[10px] font-headline font-extrabold uppercase tracking-wider text-[#007681] truncate">
+                          {{ q.question }}
+                        </span>
+                        <span class="block text-xs sm:text-sm font-bold text-[#1b4d4f] truncate">
+                          {{ getQuestionVotedOption(q)?.label || 'Voto registrado' }}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
                 </div>
 
-                <!-- Active Category Content (flat & full-width on mobile to maximize photo room; framed on sm+) -->
+                <!-- Active Unvoted Category (Strict Sequential Order: vote to unlock next) -->
                 <div
-                  v-if="getActiveQuestion(poll)"
+                  v-else-if="getActiveQuestion(poll)"
                   class="sm:rounded-2xl sm:border sm:border-[#1b4d4f]/12 bg-white sm:p-6 space-y-4 sm:space-y-5 sm:shadow-sm"
                 >
                   <div class="space-y-1">
@@ -1408,29 +1414,12 @@ const submitVote = async (poll: CommunityPoll) => {
                     </div>
                   </div>
 
-                  <!-- Category Navigation & Vote Action Bar -->
+                  <!-- Sequential Vote Action Bar (must vote to advance to next category) -->
                   <div class="pt-3.5 border-t border-[#eaf2f1] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div class="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto">
-                      <button
-                        type="button"
-                        :disabled="getActiveQuestionIndex(poll) === 0"
-                        @click="setActiveQuestion(poll, getActiveQuestionIndex(poll) - 1)"
-                        class="inline-flex items-center justify-center gap-1 px-3.5 py-2.5 sm:py-2 rounded-[9999px] border border-[#1b4d4f]/20 text-[#1b4d4f] hover:bg-[#eaf2f1] font-headline text-[11px] font-extrabold uppercase tracking-wider smooth-transition cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
-                      >
-                        <span class="material-symbols-outlined text-sm">arrow_back</span>
-                        <span>Anterior</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        :disabled="getActiveQuestionIndex(poll) >= poll.questions.length - 1"
-                        @click="setActiveQuestion(poll, getActiveQuestionIndex(poll) + 1)"
-                        class="inline-flex items-center justify-center gap-1 px-3.5 py-2.5 sm:py-2 rounded-[9999px] border border-[#1b4d4f]/20 text-[#1b4d4f] hover:bg-[#eaf2f1] font-headline text-[11px] font-extrabold uppercase tracking-wider smooth-transition cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
-                      >
-                        <span>Siguiente</span>
-                        <span class="material-symbols-outlined text-sm">arrow_forward</span>
-                      </button>
-                    </div>
+                    <span class="text-xs text-[#404848] font-medium flex items-center gap-1.5">
+                      <span class="material-symbols-outlined text-base text-[#007681]">lock</span>
+                      <span>Vota en esta categoría para avanzar a la siguiente.</span>
+                    </span>
 
                     <button
                       v-if="!getActiveQuestion(poll)!.has_voted"
@@ -1441,7 +1430,7 @@ const submitVote = async (poll: CommunityPoll) => {
                       "
                       @click="submitQuestionVote(poll, getActiveQuestion(poll)!)"
                       :class="[
-                        'w-full sm:w-auto px-6 py-3 sm:py-2.5 rounded-[9999px] font-headline text-xs font-extrabold uppercase tracking-wider smooth-transition flex items-center justify-center gap-2',
+                        'w-full sm:w-auto px-7 py-3 rounded-[9999px] font-headline text-xs font-extrabold uppercase tracking-wider smooth-transition flex items-center justify-center gap-2',
                         draftQuestionSelection[getActiveQuestion(poll)!.id] &&
                         submittingQuestionId !== getActiveQuestion(poll)!.id
                           ? 'bg-[#d49e35] hover:bg-[#b88628] text-white shadow-md active:scale-95 cursor-pointer'
@@ -1456,14 +1445,20 @@ const submitVote = async (poll: CommunityPoll) => {
                         {{
                           submittingQuestionId === getActiveQuestion(poll)!.id
                             ? 'Registrando...'
-                            : 'Votar en esta categoría'
+                            : getVotedQuestionsCount(poll) + 1 >= poll.questions.length
+                              ? 'Votar y finalizar'
+                              : 'Votar y continuar'
                         }}
                       </span>
                       <span
                         v-if="submittingQuestionId !== getActiveQuestion(poll)!.id"
                         class="material-symbols-outlined text-base"
                       >
-                        how_to_vote
+                        {{
+                          getVotedQuestionsCount(poll) + 1 >= poll.questions.length
+                            ? 'check_circle'
+                            : 'arrow_forward'
+                        }}
                       </span>
                     </button>
                   </div>
