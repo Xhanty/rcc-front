@@ -123,14 +123,14 @@ const marianPillars = [
               >
                 <!-- Layer 1 (Resting): Original photorealistic portrait of Mary in the stone grotto -->
                 <img
-                  src="/img/gruta-maria.jpg"
+                  src="/img/gruta-maria.jpg?v=2"
                   alt="Nuestra Señora, Madre de la Iglesia, en su gruta de piedra rodeada de flores y velas"
                   class="w-full h-full object-cover object-center"
                 />
 
                 <!-- Layer 2 (Activated): Pixel-aligned photorealistic edition with blooming roses, lilies & warmer candlelight -->
                 <img
-                  src="/img/gruta-maria-florecida.jpg"
+                  src="/img/gruta-maria-florecida.jpg?v=2"
                   alt=""
                   aria-hidden="true"
                   class="pointer-events-none absolute inset-0 w-full h-full object-cover object-center transition-opacity duration-[1200ms] ease-out"

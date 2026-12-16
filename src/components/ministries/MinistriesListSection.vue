@@ -16,7 +16,7 @@ interface Ministry {
   desc: string
   detail: string | null
   imageUrl: string
-  leader: MinistryPerson | null
+  leaders: MinistryPerson[]
   servants: MinistryPerson[]
   meetingDay: string | null
   meetingTime: string | null
@@ -91,6 +91,49 @@ const fetchMinistries = async () => {
         const slug = item.slug || ''
         const meta = inferMinistryMeta(title, slug)
 
+        const extractLeaders = (): MinistryPerson[] => {
+          const collected: MinistryPerson[] = []
+          const seen = new Set<string>()
+          const pushUnique = (person: any, fallbackIdx: number) => {
+            if (!person) return
+            const name = typeof person === 'string' ? person.trim() : String(person.name || '').trim()
+            if (!name) return
+            const id = typeof person === 'object' && person.id != null ? Number(person.id) : fallbackIdx
+            const key = `${id}-${name.toLowerCase()}`
+            if (seen.has(key) || seen.has(name.toLowerCase())) return
+            seen.add(key)
+            seen.add(name.toLowerCase())
+            collected.push({ id, name })
+          }
+
+          if (Array.isArray(item.leaders)) {
+            item.leaders.forEach((l: any, i: number) => pushUnique(l, -(i + 1)))
+          }
+          if (item.leader) {
+            pushUnique(item.leader, -999)
+          }
+          if (Array.isArray(item.servants)) {
+            item.servants.forEach((s: any, i: number) => {
+              if (s && typeof s === 'object' && String(s.role || '').toLowerCase() === 'leader') {
+                pushUnique(s, -(i + 100))
+              }
+            })
+          }
+          return collected
+        }
+
+        const leaders = extractLeaders()
+        const leaderNamesSet = new Set(leaders.map((l) => l.name.toLowerCase()))
+        const servants: MinistryPerson[] = Array.isArray(item.servants)
+          ? item.servants
+              .filter((s: any) => {
+                if (!s || !s.name) return false
+                if (String(s.role || '').toLowerCase() === 'leader') return false
+                return !leaderNamesSet.has(String(s.name).trim().toLowerCase())
+              })
+              .map((s: any) => ({ id: s.id, name: s.name }))
+          : []
+
         return {
           id: item.id,
           slug,
@@ -100,12 +143,8 @@ const fetchMinistries = async () => {
           desc: item.description || 'Espacio de servicio y crecimiento espiritual en nuestra comunidad.',
           detail: item.detail || null,
           imageUrl: resolveEventImageUrl(item.image),
-          leader: item.leader && item.leader.name ? { id: item.leader.id, name: item.leader.name } : null,
-          servants: Array.isArray(item.servants)
-            ? item.servants
-              .filter((s: any) => s && s.name)
-              .map((s: any) => ({ id: s.id, name: s.name }))
-            : [],
+          leaders,
+          servants,
           meetingDay: item.meeting_day || null,
           meetingTime: item.meeting_time || null,
           meetingLocation: item.meeting_location || null,
@@ -242,7 +281,7 @@ const getMeetingSummary = (min: Ministry) => {
             </p>
 
             <!-- Compact Meeting & Leader Metadata -->
-            <div v-if="getMeetingSummary(min) || min.meetingLocation || min.leader"
+            <div v-if="getMeetingSummary(min) || min.meetingLocation || min.leaders.length > 0"
               class="space-y-1.5 mb-5 text-xs text-[#404848]">
               <p v-if="getMeetingSummary(min)" class="flex items-center gap-1.5 font-semibold text-[#1b4d4f]">
                 <span class="material-symbols-outlined text-sm text-[#007681] shrink-0">schedule</span>
@@ -252,9 +291,16 @@ const getMeetingSummary = (min: Ministry) => {
                 <span class="material-symbols-outlined text-sm text-[#007681] shrink-0">location_on</span>
                 <span class="truncate">{{ min.meetingLocation }}</span>
               </p>
-              <p v-if="min.leader" class="flex items-center gap-1.5">
-                <span class="material-symbols-outlined text-sm text-[#d49e35] shrink-0">person</span>
-                <span class="truncate">Líder: <strong class="text-[#1b4d4f]">{{ min.leader.name }}</strong></span>
+              <p v-if="min.leaders.length > 0" class="flex items-start gap-1.5">
+                <span class="material-symbols-outlined text-sm text-[#d49e35] shrink-0 mt-0.5">
+                  {{ min.leaders.length > 1 ? 'groups' : 'person' }}
+                </span>
+                <span class="line-clamp-2">
+                  {{ min.leaders.length > 1 ? 'Líderes:' : 'Líder:' }}
+                  <strong class="text-[#1b4d4f]">
+                    {{ min.leaders.map((l) => l.name).join(', ') }}
+                  </strong>
+                </span>
               </p>
             </div>
           </div>
@@ -404,10 +450,10 @@ const getMeetingSummary = (min: Ministry) => {
                 </div>
               </div>
 
-              <!-- Leader & Servants Team -->
-              <div v-if="activeMinistry.leader || activeMinistry.servants.length > 0"
+              <!-- Leader(s) & Servants Team -->
+              <div v-if="activeMinistry.leaders.length > 0 || activeMinistry.servants.length > 0"
                 class="space-y-4 pt-2 border-t border-[#eaf2f1]">
-                <div v-if="activeMinistry.leader" class="flex items-center gap-3">
+                <div v-if="activeMinistry.leaders.length === 1" class="flex items-center gap-3">
                   <span
                     class="w-10 h-10 rounded-[9999px] bg-[#d49e35]/20 text-[#d49e35] flex items-center justify-center shrink-0">
                     <span class="material-symbols-outlined text-xl">workspace_premium</span>
@@ -418,7 +464,22 @@ const getMeetingSummary = (min: Ministry) => {
                       Líder del Ministerio
                     </span>
                     <span class="font-headline text-sm sm:text-base font-bold text-[#1b4d4f]">
-                      {{ activeMinistry.leader.name }}
+                      {{ activeMinistry.leaders[0]?.name }}
+                    </span>
+                  </div>
+                </div>
+
+                <div v-else-if="activeMinistry.leaders.length > 1" class="space-y-2">
+                  <span
+                    class="font-headline text-[10px] font-extrabold uppercase tracking-widest text-[#d49e35] flex items-center gap-1.5">
+                    <span class="material-symbols-outlined text-sm">workspace_premium</span>
+                    <span>Líderes del Ministerio ({{ activeMinistry.leaders.length }})</span>
+                  </span>
+                  <div class="flex flex-wrap gap-2">
+                    <span v-for="leader in activeMinistry.leaders" :key="leader.id"
+                      class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-[9999px] bg-[#fcf8ee] text-[#1b4d4f] text-xs font-bold border border-[#d49e35]/40">
+                      <span class="w-1.5 h-1.5 rounded-[9999px] bg-[#d49e35]"></span>
+                      <span>{{ leader.name }}</span>
                     </span>
                   </div>
                 </div>
