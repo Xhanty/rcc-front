@@ -329,6 +329,14 @@ const getQuestionVotedOption = (question: PollQuestion): PollOption | null => {
 const getVotedQuestionsCount = (poll: CommunityPoll): number =>
   poll.questions.filter((q) => q.has_voted).length
 
+const getSingleDistinctQuestion = (poll: CommunityPoll): PollQuestion | null => {
+  if (poll.is_multi_question || poll.questions.length !== 1) return null
+  const q = poll.questions[0]
+  if (!q || !q.question.trim()) return null
+  if (q.question.trim().toLowerCase() === poll.question.trim().toLowerCase()) return null
+  return q
+}
+
 const isAllQuestionsVoted = (poll: CommunityPoll): boolean =>
   poll.questions.length > 0 && poll.questions.every((q) => q.has_voted)
 
@@ -1244,6 +1252,26 @@ const submitVote = async (poll: CommunityPoll) => {
               <!-- ============================================================ -->
               <!-- Voting / Registration Options (when not yet voted) -->
               <div v-else-if="!poll.has_voted" class="space-y-5">
+                <!-- Category Sub-header when a campaign currently has 1 category distinct from the main title -->
+                <div
+                  v-if="getSingleDistinctQuestion(poll)"
+                  class="rounded-2xl bg-[#f6f9f8] border border-[#1b4d4f]/12 px-4 py-3.5 space-y-1"
+                >
+                  <span
+                    class="inline-block font-headline text-[10px] font-extrabold uppercase tracking-widest text-[#d49e35]"
+                  >
+                    Categoría
+                  </span>
+                  <h4 class="font-headline text-base sm:text-lg font-extrabold text-[#1b4d4f] leading-snug">
+                    {{ getSingleDistinctQuestion(poll)!.question }}
+                  </h4>
+                  <p
+                    v-if="getSingleDistinctQuestion(poll)!.description"
+                    class="text-xs sm:text-sm text-[#404848] leading-relaxed"
+                  >
+                    {{ getSingleDistinctQuestion(poll)!.description }}
+                  </p>
+                </div>
                 <!-- VISUAL NOMINEE CARDS GRID (when poll has option images) -->
                 <div
                   v-if="poll.options.length > 0 && poll.has_option_images"
