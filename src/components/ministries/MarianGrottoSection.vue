@@ -7,24 +7,24 @@ const toggleCandle = () => {
   candleLit.value = !candleLit.value
 }
 
-// Exact coordinates of the 6 votive candle wicks in /img/gruta-maria.jpg
-const votiveCandles = [
-  { id: 'l1', left: '13.9%', bottom: '27.2%', size: 'md', delay: '0s' },
-  { id: 'l2', left: '18.9%', bottom: '25.2%', size: 'sm', delay: '0.25s' },
-  { id: 'r1', left: '83.7%', bottom: '28.3%', size: 'md', delay: '0.15s' },
-  { id: 'r2', left: '88.1%', bottom: '25.7%', size: 'sm', delay: '0.4s' },
-  { id: 'r3', left: '79.7%', bottom: '15.2%', size: 'md', delay: '0.3s' },
-  { id: 'r4', left: '84.4%', bottom: '12.9%', size: 'sm', delay: '0.5s' }
+// Gentle falling rose petals that drift softly in the golden sunlight when the candle is lit
+const fallingPetals = [
+  { id: 'p1', left: '16%', delay: '0s', duration: '7.5s', size: '11px', tone: 'blush' },
+  { id: 'p2', left: '34%', delay: '1.8s', duration: '8.6s', size: '9px', tone: 'ivory' },
+  { id: 'p3', left: '66%', delay: '0.9s', duration: '8.2s', size: '10px', tone: 'blush' },
+  { id: 'p4', left: '84%', delay: '2.7s', duration: '7.8s', size: '11px', tone: 'ivory' },
+  { id: 'p5', left: '24%', delay: '4.1s', duration: '9.0s', size: '9px', tone: 'ivory' },
+  { id: 'p6', left: '76%', delay: '3.4s', duration: '8.4s', size: '10px', tone: 'blush' },
+  { id: 'p7', left: '50%', delay: '5.2s', duration: '9.2s', size: '8px', tone: 'blush' }
 ]
-
-// Delicate Marian flowers (white roses, blush roses & azucenas) that unfurl around the stone arch when lit
-const bloomingFlowers = [
-  { id: 'f1', type: 'rose-blush', left: '10%', bottom: '42%', scale: 0.85, rotate: -14, delay: '120ms' },
-  { id: 'f2', type: 'lily', left: '14%', bottom: '48%', scale: 0.82, rotate: 12, delay: '240ms' },
-  { id: 'f3', type: 'rose-white', left: '89%', bottom: '44%', scale: 0.85, rotate: 16, delay: '160ms' },
-  { id: 'f4', type: 'lily', left: '86%', bottom: '50%', scale: 0.82, rotate: -10, delay: '300ms' },
-  { id: 'f5', type: 'rose-blush', left: '68%', bottom: '9%', scale: 0.78, rotate: -15, delay: '260ms' },
-  { id: 'f6', type: 'rose-white', left: '82%', bottom: '81%', scale: 0.78, rotate: 20, delay: '380ms' }
+// Exact coordinates of the 6 votive candle wicks in the 2:3 /img/gruta-maria.jpg
+const votiveCandles = [
+  { id: 'lt1', left: '9.5%', bottom: '37.2%', size: 'sm', delay: '0s' },
+  { id: 'lt2', left: '16.0%', bottom: '39.0%', size: 'md', delay: '0.2s' },
+  { id: 'lb1', left: '9.5%', bottom: '23.1%', size: 'sm', delay: '0.35s' },
+  { id: 'lb2', left: '13.7%', bottom: '25.1%', size: 'md', delay: '0.12s' },
+  { id: 'rb1', left: '82.0%', bottom: '19.0%', size: 'sm', delay: '0.28s' },
+  { id: 'rb2', left: '90.0%', bottom: '21.8%', size: 'md', delay: '0.45s' }
 ]
 
 const marianPillars = [
@@ -117,78 +117,48 @@ const marianPillars = [
             <div
               class="relative p-3 sm:p-3.5 rounded-t-[9999px] rounded-b-[2.5rem] bg-gradient-to-b from-[#e4b856]/50 via-[#d4a238]/22 to-[#0a2123]/90 shadow-[0_32px_90px_rgba(0,0,0,0.58)] border border-[#e4b856]/40"
             >
-              <!-- Inner recessed niche -->
+              <!-- Inner recessed niche (exact 2:3 proportion so nothing is cropped) -->
               <div
-                class="relative overflow-hidden rounded-t-[9999px] rounded-b-[2rem] aspect-[3/4] bg-[#0a2123]"
+                class="relative overflow-hidden rounded-t-[9999px] rounded-b-[2rem] aspect-[2/3] bg-[#0a2123]"
               >
-                <!-- Layer 1 (Normal full brightness): Sacred painting of Mary in the Grotto -->
+                <!-- Layer 1 (Resting): Original photorealistic portrait of Mary in the stone grotto -->
                 <img
                   src="/img/gruta-maria.jpg"
-                  alt="Nuestra Señora, Madre de la Iglesia, en su gruta de piedra con manantial de agua viva"
+                  alt="Nuestra Señora, Madre de la Iglesia, en su gruta de piedra rodeada de flores y velas"
                   class="w-full h-full object-cover object-center"
                 />
 
-                <!-- Layer 2 (Lit & Bloomed): Pixel-aligned oil painting with lush blooming roses, azucenas & warmer candlelight -->
+                <!-- Layer 2 (Activated): Pixel-aligned photorealistic edition with blooming roses, lilies & warmer candlelight -->
                 <img
                   src="/img/gruta-maria-florecida.jpg"
                   alt=""
                   aria-hidden="true"
-                  class="pointer-events-none absolute inset-0 w-full h-full object-cover object-center transition-opacity duration-1000 ease-out"
+                  class="pointer-events-none absolute inset-0 w-full h-full object-cover object-center transition-opacity duration-[1200ms] ease-out"
                   :class="candleLit ? 'opacity-100' : 'opacity-0'"
                 />
 
-                <!-- Delicate organic flowing water gleam strictly following the painted stone cascade on the left -->
-                <svg
-                  viewBox="0 0 300 400"
-                  class="pointer-events-none absolute inset-0 w-full h-full"
+                <!-- Delicate falling rose petals drifting slowly through the sunlit grotto -->
+                <div
                   aria-hidden="true"
+                  class="pointer-events-none absolute inset-0 overflow-hidden transition-opacity duration-1000"
+                  :class="candleLit ? 'opacity-100' : 'opacity-0'"
                 >
-                  <defs>
-                    <filter id="waterSoftGlow" x="-40%" y="-40%" width="180%" height="180%">
-                      <feGaussianBlur stdDeviation="0.9" />
-                    </filter>
-                  </defs>
-                  <!-- Upper thin water trickle -->
-                  <path
-                    d="M 75 280 Q 77 290, 76 300"
-                    fill="none"
-                    stroke="rgba(235, 250, 255, 0.72)"
-                    stroke-width="1.6"
-                    stroke-linecap="round"
-                    class="water-gleam"
-                    filter="url(#waterSoftGlow)"
-                  />
-                  <path
-                    d="M 79 282 Q 80 291, 79 299"
-                    fill="none"
-                    stroke="rgba(220, 245, 255, 0.55)"
-                    stroke-width="1.2"
-                    stroke-linecap="round"
-                    class="water-gleam water-gleam--delayed"
-                    filter="url(#waterSoftGlow)"
-                  />
-                  <!-- Lower thin water cascade -->
-                  <path
-                    d="M 88 310 Q 92 322, 91 335"
-                    fill="none"
-                    stroke="rgba(235, 250, 255, 0.68)"
-                    stroke-width="1.5"
-                    stroke-linecap="round"
-                    class="water-gleam water-gleam--lower"
-                    filter="url(#waterSoftGlow)"
-                  />
-                  <path
-                    d="M 92 312 Q 95 323, 94 334"
-                    fill="none"
-                    stroke="rgba(220, 245, 255, 0.5)"
-                    stroke-width="1.1"
-                    stroke-linecap="round"
-                    class="water-gleam water-gleam--delayed"
-                    filter="url(#waterSoftGlow)"
-                  />
-                </svg>
+                  <span
+                    v-for="petal in fallingPetals"
+                    :key="petal.id"
+                    class="rose-petal"
+                    :class="petal.tone === 'blush' ? 'rose-petal--blush' : 'rose-petal--ivory'"
+                    :style="{
+                      left: petal.left,
+                      width: petal.size,
+                      height: petal.size,
+                      animationDelay: petal.delay,
+                      animationDuration: petal.duration
+                    }"
+                  ></span>
+                </div>
 
-                <!-- Diagonal heavenly light beam (gently intensifies when candle is lit) -->
+                <!-- Diagonal heavenly light beam (gently breathes when candle is lit) -->
                 <div class="grotto-sunbeam pointer-events-none absolute inset-0" aria-hidden="true"></div>
 
                 <!-- Warm golden candlelight glow when button is activated -->
@@ -213,87 +183,6 @@ const marianPillars = [
                       :class="candle.size === 'md' ? 'w-2.5 h-4' : 'w-2 h-3'"
                       :style="{ animationDelay: candle.delay }"
                     ></span>
-                  </div>
-                </div>
-
-                <!-- Blooming Marian Flowers (White Roses, Blush Roses & Madonna Lilies / Azucenas) -->
-                <div class="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-                  <div
-                    v-for="flower in bloomingFlowers"
-                    :key="flower.id"
-                    class="marian-bloom absolute -translate-x-1/2 translate-y-1/2"
-                    :class="candleLit ? 'is-bloomed' : ''"
-                    :style="{
-                      left: flower.left,
-                      bottom: flower.bottom,
-                      transitionDelay: candleLit ? flower.delay : '0ms',
-                      '--bloom-scale': flower.scale,
-                      '--bloom-rotate': flower.rotate + 'deg'
-                    }"
-                  >
-                    <!-- White Rose SVG -->
-                    <svg
-                      v-if="flower.type === 'rose-white'"
-                      viewBox="0 0 48 48"
-                      class="w-10 h-10 drop-shadow-[0_3px_8px_rgba(0,0,0,0.45)]"
-                    >
-                      <path
-                        d="M12 32 C6 28, 6 20, 14 21 C10 14, 18 8, 24 14 C30 8, 38 14, 34 21 C42 20, 42 28, 36 32 C38 38, 30 42, 24 37 C18 42, 10 38, 12 32 Z"
-                        fill="#f7f4eb"
-                        stroke="#dfd5bc"
-                        stroke-width="1"
-                      />
-                      <circle cx="24" cy="24" r="9.5" fill="#fffdf7" stroke="#e4d8bd" stroke-width="0.9" />
-                      <path
-                        d="M19 24 C19 19.5, 29 19.5, 29 24 C29 28, 21 28.5, 21 24.5 C21 22, 26.5 22, 26.5 24.5"
-                        fill="none"
-                        stroke="#d8c394"
-                        stroke-width="1.3"
-                        stroke-linecap="round"
-                      />
-                    </svg>
-
-                    <!-- Blush-Pink Marian Rose SVG -->
-                    <svg
-                      v-else-if="flower.type === 'rose-blush'"
-                      viewBox="0 0 48 48"
-                      class="w-10 h-10 drop-shadow-[0_3px_8px_rgba(0,0,0,0.45)]"
-                    >
-                      <path
-                        d="M12 32 C6 28, 6 20, 14 21 C10 14, 18 8, 24 14 C30 8, 38 14, 34 21 C42 20, 42 28, 36 32 C38 38, 30 42, 24 37 C18 42, 10 38, 12 32 Z"
-                        fill="#f6d8d9"
-                        stroke="#dfb0b4"
-                        stroke-width="1"
-                      />
-                      <circle cx="24" cy="24" r="9.5" fill="#fce8e9" stroke="#e6b7bb" stroke-width="0.9" />
-                      <path
-                        d="M19 24 C19 19.5, 29 19.5, 29 24 C29 28, 21 28.5, 21 24.5 C21 22, 26.5 22, 26.5 24.5"
-                        fill="none"
-                        stroke="#d28d94"
-                        stroke-width="1.3"
-                        stroke-linecap="round"
-                      />
-                    </svg>
-
-                    <!-- White Madonna Lily (Azucena) SVG -->
-                    <svg
-                      v-else
-                      viewBox="0 0 56 56"
-                      class="w-12 h-12 drop-shadow-[0_3px_8px_rgba(0,0,0,0.45)]"
-                    >
-                      <g fill="#fffdf8" stroke="#e3dbc8" stroke-width="0.9">
-                        <ellipse cx="28" cy="14" rx="5.5" ry="12" />
-                        <ellipse cx="28" cy="14" rx="5.5" ry="12" transform="rotate(60 28 28)" />
-                        <ellipse cx="28" cy="14" rx="5.5" ry="12" transform="rotate(120 28 28)" />
-                        <ellipse cx="28" cy="14" rx="5.5" ry="12" transform="rotate(180 28 28)" />
-                        <ellipse cx="28" cy="14" rx="5.5" ry="12" transform="rotate(240 28 28)" />
-                        <ellipse cx="28" cy="14" rx="5.5" ry="12" transform="rotate(300 28 28)" />
-                      </g>
-                      <circle cx="28" cy="28" r="3.5" fill="#e8b84b" />
-                      <circle cx="25" cy="24" r="1.1" fill="#d49328" />
-                      <circle cx="31" cy="24" r="1.1" fill="#d49328" />
-                      <circle cx="28" cy="32" r="1.1" fill="#d49328" />
-                    </svg>
                   </div>
                 </div>
 
@@ -450,29 +339,32 @@ const marianPillars = [
   opacity: 1;
 }
 
-/* Organic subtle water gleam flowing along the painted rock cascade */
-.water-gleam {
-  stroke-dasharray: 5 11;
-  stroke-dashoffset: 0;
-  animation: waterStreamGleam 1.6s linear infinite;
+/* Delicate organic falling rose petals */
+.rose-petal {
+  position: absolute;
+  top: -16px;
+  border-radius: 75% 25% 70% 30% / 65% 35% 65% 35%;
+  opacity: 0;
+  animation-name: petalDrift;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
 }
 
-.water-gleam--delayed {
-  animation-delay: -0.75s;
-  animation-duration: 1.9s;
+.rose-petal--blush {
+  background: radial-gradient(circle at 35% 30%, #ffeef0 0%, #f5b8c2 60%, #de8696 100%);
 }
 
-.water-gleam--lower {
-  animation-delay: -0.4s;
-  animation-duration: 1.5s;
+.rose-petal--ivory {
+  background: radial-gradient(circle at 35% 30%, #ffffff 0%, #fbf3e2 65%, #e6d2ae 100%);
 }
 
 /* Heavenly light beam & warm candlelight */
 .grotto-sunbeam {
   background: linear-gradient(
     138deg,
-    rgba(255, 236, 179, 0.28) 0%,
-    rgba(228, 184, 86, 0.12) 28%,
+    rgba(255, 236, 179, 0.3) 0%,
+    rgba(228, 184, 86, 0.14) 28%,
     transparent 58%
   );
   opacity: 0;
@@ -481,6 +373,7 @@ const marianPillars = [
 
 .grotto-shrine.is-lit .grotto-sunbeam {
   opacity: 0.9;
+  animation: sunbeamBreathe 5s ease-in-out infinite;
 }
 
 .grotto-candlelight {
@@ -536,12 +429,34 @@ const marianPillars = [
   transform: translate(-50%, 50%) scale(var(--bloom-scale, 1)) rotate(var(--bloom-rotate, 0deg));
 }
 
-@keyframes waterStreamGleam {
+@keyframes petalDrift {
   0% {
-    stroke-dashoffset: 16;
+    transform: translate3d(0, 0, 0) rotate(0deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.85;
+  }
+  50% {
+    transform: translate3d(18px, 260px, 0) rotate(145deg);
+    opacity: 0.78;
+  }
+  85% {
+    opacity: 0.65;
   }
   100% {
-    stroke-dashoffset: 0;
+    transform: translate3d(-12px, 540px, 0) rotate(290deg);
+    opacity: 0;
+  }
+}
+
+@keyframes sunbeamBreathe {
+  0%,
+  100% {
+    opacity: 0.72;
+  }
+  50% {
+    opacity: 1;
   }
 }
 
@@ -572,7 +487,8 @@ const marianPillars = [
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .water-gleam,
+  .rose-petal,
+  .grotto-shrine.is-lit .grotto-sunbeam,
   .candle-halo,
   .candle-flame,
   .grotto-shrine.is-lit .grotto-candlelight {
