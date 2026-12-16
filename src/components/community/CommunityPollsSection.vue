@@ -11,18 +11,33 @@ interface PollOption {
   percentage: number
 }
 
+interface PollQuestion {
+  id: number
+  question: string
+  description: string | null
+  has_option_images: boolean
+  total_votes: number
+  has_voted: boolean
+  voted_option_id: number | null
+  options: PollOption[]
+}
+
 interface CommunityPoll {
   id: number
   tag: string
   question: string
+  description: string | null
   closing_label: string | null
   closes_at: string | null
   total_votes: number
   has_voted: boolean
   voted_option_id: number | null
   requires_registration: boolean
+  is_multi_question: boolean
+  questions_count: number
   has_option_images: boolean
   banner_image_url: string | null
+  questions: PollQuestion[]
   options: PollOption[]
 }
 
@@ -50,7 +65,10 @@ const hasError = ref(false)
 
 // Per-poll UI state
 const draftSelection = ref<Record<number, number>>({})
+const draftQuestionSelection = ref<Record<number, number>>({})
+const activeQuestionIdx = ref<Record<number, number>>({})
 const submittingPollId = ref<number | null>(null)
+const submittingQuestionId = ref<number | null>(null)
 const pollFeedback = ref<Record<number, { type: 'error' | 'info'; message: string }>>({})
 const regStates = ref<Record<number, RegistrationState>>({})
 
@@ -147,30 +165,55 @@ const getOptionInitials = (label: string): string => {
   return `${words[0]![0] ?? ''}${words[1]![0] ?? ''}`.toUpperCase()
 }
 
+const mapOption = (opt: any): PollOption => ({
+  id: opt.id,
+  label: opt.label || '',
+  description: opt.description || null,
+  image_url: opt.image_url || null,
+  votes_count: Number(opt.votes_count ?? 0),
+  percentage: Number(opt.percentage ?? 0)
+})
+
+const mapQuestion = (q: any): PollQuestion => {
+  const opts: PollOption[] = Array.isArray(q.options) ? q.options.map(mapOption) : []
+  return {
+    id: q.id,
+    question: q.question || '',
+    description: q.description || null,
+    has_option_images: Boolean(q.has_option_images) || opts.some((o) => Boolean(o.image_url)),
+    total_votes: Number(q.total_votes ?? 0),
+    has_voted: Boolean(q.has_voted),
+    voted_option_id: q.voted_option_id ?? null,
+    options: opts
+  }
+}
+
 const mapPoll = (raw: any): CommunityPoll => {
-  const mappedOptions: PollOption[] = Array.isArray(raw.options)
-    ? raw.options.map((opt: any) => ({
-        id: opt.id,
-        label: opt.label || '',
-        description: opt.description || null,
-        image_url: opt.image_url || null,
-        votes_count: Number(opt.votes_count ?? 0),
-        percentage: Number(opt.percentage ?? 0)
-      }))
+  const mappedOptions: PollOption[] = Array.isArray(raw.options) ? raw.options.map(mapOption) : []
+  const mappedQuestions: PollQuestion[] = Array.isArray(raw.questions)
+    ? raw.questions.map(mapQuestion)
     : []
+  const isMulti = Boolean(raw.is_multi_question) || mappedQuestions.length > 1
 
   return {
     id: raw.id,
     tag: raw.tag || 'Comunidad',
     question: raw.question || '',
+    description: raw.description || null,
     closing_label: raw.closing_label || null,
     closes_at: raw.closes_at || null,
     total_votes: Number(raw.total_votes ?? 0),
     has_voted: Boolean(raw.has_voted),
     voted_option_id: raw.voted_option_id ?? null,
     requires_registration: Boolean(raw.requires_registration),
-    has_option_images: Boolean(raw.has_option_images) || mappedOptions.some((o) => Boolean(o.image_url)),
+    is_multi_question: isMulti,
+    questions_count: Number(raw.questions_count ?? mappedQuestions.length),
+    has_option_images:
+      Boolean(raw.has_option_images) ||
+      mappedOptions.some((o) => Boolean(o.image_url)) ||
+      mappedQuestions.some((q) => q.has_option_images),
     banner_image_url: raw.banner_image_url || null,
+    questions: mappedQuestions,
     options: mappedOptions
   }
 }
@@ -214,6 +257,10 @@ const fetchPolls = async (silent = false) => {
       if (p.requires_registration && !regStates.value[p.id]) {
         regStates.value[p.id] = createDefaultRegState()
       }
+      if (p.is_multi_question && p.questions.length > 0 && activeQuestionIdx.value[p.id] === undefined) {
+        const firstUnvoted = p.questions.findIndex((q) => !q.has_voted)
+        activeQuestionIdx.value[p.id] = firstUnvoted >= 0 ? firstUnvoted : 0
+      }
     })
     isLoading.value = false
   } catch (error) {
@@ -239,6 +286,145 @@ const selectOption = (poll: CommunityPoll, optionId: number) => {
     const next = { ...pollFeedback.value }
     delete next[poll.id]
     pollFeedback.value = next
+  }
+}
+
+// Multi-question helpers
+const getActiveQuestionIndex = (poll: CommunityPoll): number => {
+  const idx = activeQuestionIdx.value[poll.id] ?? 0
+  if (poll.questions.length === 0) return 0
+  return Math.min(Math.max(0, idx), poll.questions.length - 1)
+}
+
+const getActiveQuestion = (poll: CommunityPoll): PollQuestion | null => {
+  if (poll.questions.length === 0) return null
+  return poll.questions[getActiveQuestionIndex(poll)] ?? null
+}
+
+const setActiveQuestion = (poll: CommunityPoll, index: number) => {
+  if (index < 0 || index >= poll.questions.length) return
+  activeQuestionIdx.value = { ...activeQuestionIdx.value, [poll.id]: index }
+  if (pollFeedback.value[poll.id]) {
+    const next = { ...pollFeedback.value }
+    delete next[poll.id]
+    pollFeedback.value = next
+  }
+}
+
+const selectQuestionOption = (poll: CommunityPoll, question: PollQuestion, optionId: number) => {
+  if (question.has_voted || submittingQuestionId.value === question.id) return
+  draftQuestionSelection.value = { ...draftQuestionSelection.value, [question.id]: optionId }
+  if (pollFeedback.value[poll.id]) {
+    const next = { ...pollFeedback.value }
+    delete next[poll.id]
+    pollFeedback.value = next
+  }
+}
+
+const getQuestionVotedOption = (question: PollQuestion): PollOption | null => {
+  if (!question.voted_option_id) return null
+  return question.options.find((o) => o.id === question.voted_option_id) || null
+}
+
+const getVotedQuestionsCount = (poll: CommunityPoll): number =>
+  poll.questions.filter((q) => q.has_voted).length
+
+const isAllQuestionsVoted = (poll: CommunityPoll): boolean =>
+  poll.questions.length > 0 && poll.questions.every((q) => q.has_voted)
+
+const submitQuestionVote = async (poll: CommunityPoll, question: PollQuestion) => {
+  if (question.has_voted || submittingQuestionId.value !== null) return
+  const chosenId = draftQuestionSelection.value[question.id]
+  if (!chosenId) return
+
+  submittingQuestionId.value = question.id
+  const nextFeedback = { ...pollFeedback.value }
+  delete nextFeedback[poll.id]
+  pollFeedback.value = nextFeedback
+
+  try {
+    const url = `${import.meta.env.VITE_API_URL}polls/${poll.id}/vote`
+    const key = import.meta.env.VITE_API_KEY
+    if (!url || !key) throw new Error('API config is missing')
+
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+        'X-API-KEY': key
+      },
+      body: JSON.stringify({
+        option_id: chosenId,
+        voter_token: voterToken.value,
+        fingerprint: voterFingerprint.value
+      })
+    })
+
+    let resJson: any = null
+    try {
+      resJson = await response.json()
+    } catch {
+      resJson = null
+    }
+
+    if (response.status === 201 || response.ok) {
+      const updated = resJson?.data ? mapPoll(resJson.data) : null
+      if (updated) {
+        const idx = polls.value.findIndex((p) => p.id === poll.id)
+        if (idx !== -1) {
+          polls.value[idx] = updated
+        }
+        // Auto-advance smoothly to the next unvoted category if any remains
+        const nextUnvoted = updated.questions.findIndex((q) => !q.has_voted)
+        if (nextUnvoted >= 0) {
+          activeQuestionIdx.value = { ...activeQuestionIdx.value, [poll.id]: nextUnvoted }
+        }
+      } else {
+        await fetchPolls(true)
+      }
+      return
+    }
+
+    if (response.status === 409) {
+      pollFeedback.value = {
+        ...pollFeedback.value,
+        [poll.id]: {
+          type: 'info',
+          message: resJson?.message || 'Ya registraste tu voto en esta categoría.'
+        }
+      }
+      await fetchPolls(true)
+      return
+    }
+
+    if (response.status === 422 || response.status === 429) {
+      pollFeedback.value = {
+        ...pollFeedback.value,
+        [poll.id]: {
+          type: 'error',
+          message:
+            resJson?.message ||
+            (response.status === 429
+              ? 'Demasiados intentos en poco tiempo. Espera un momento e inténtalo de nuevo.'
+              : 'Esta categoría ya cerró o la opción no es válida.')
+        }
+      }
+      return
+    }
+
+    throw new Error(resJson?.message || 'No se pudo registrar tu voto. Inténtalo de nuevo.')
+  } catch (error: any) {
+    console.error('Error submitting category vote:', error)
+    pollFeedback.value = {
+      ...pollFeedback.value,
+      [poll.id]: {
+        type: 'error',
+        message: error.message || 'Error de conexión al registrar tu voto.'
+      }
+    }
+  } finally {
+    submittingQuestionId.value = null
   }
 }
 
@@ -684,14 +870,21 @@ const submitVote = async (poll: CommunityPoll) => {
           v-else-if="polls.length > 0"
           :class="[
             'grid grid-cols-1 gap-6 sm:gap-8 items-start',
-            polls.length === 1 ? 'max-w-2xl mx-auto' : 'lg:grid-cols-2'
+            polls.length === 1 && !polls[0]?.is_multi_question
+              ? 'max-w-2xl mx-auto'
+              : polls.length === 1 && polls[0]?.is_multi_question
+                ? 'max-w-5xl mx-auto'
+                : 'lg:grid-cols-2'
           ]"
         >
           <article
             v-for="(poll, pIdx) in polls"
             :key="poll.id"
             v-reveal="{ direction: 'up', delay: 60 + pIdx * 80 }"
-            class="bg-white rounded-3xl overflow-hidden shadow-md border border-[#1b4d4f]/10 flex flex-col justify-between"
+            :class="[
+              'bg-white rounded-3xl overflow-hidden shadow-md border border-[#1b4d4f]/10 flex flex-col justify-between',
+              poll.is_multi_question && polls.length > 1 ? 'lg:col-span-2' : ''
+            ]"
           >
             <!-- Optional Poll Banner (full width, uncropped, zero text overlay) -->
             <div
@@ -740,13 +933,317 @@ const submitVote = async (poll: CommunityPoll) => {
                 </span>
               </div>
 
-              <!-- Poll Question -->
-              <h3 class="font-headline text-xl sm:text-2xl font-extrabold text-[#1b4d4f] leading-snug">
-                {{ poll.question }}
-              </h3>
+              <!-- Poll Question & Optional Intro Description -->
+              <div class="space-y-2.5">
+                <h3 class="font-headline text-xl sm:text-2xl font-extrabold text-[#1b4d4f] leading-snug">
+                  {{ poll.question }}
+                </h3>
+                <p
+                  v-if="poll.description"
+                  class="text-sm sm:text-[15px] text-[#404848] leading-relaxed whitespace-pre-line"
+                >
+                  {{ poll.description }}
+                </p>
+              </div>
 
+              <!-- ============================================================ -->
+              <!-- MULTI-CATEGORY POLL FLOW (e.g. «🏆 ¡Llegaron LOS MÁS 2026!») -->
+              <!-- ============================================================ -->
+              <div v-if="poll.is_multi_question && poll.questions.length > 0" class="space-y-5">
+                <!-- Category Progress Bar & Stepper Pills -->
+                <div class="rounded-2xl bg-[#f6f9f8] p-4 border border-[#1b4d4f]/10 space-y-3">
+                  <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-headline font-extrabold uppercase tracking-wider">
+                    <span class="text-[#1b4d4f]">
+                      Categoría {{ getActiveQuestionIndex(poll) + 1 }} de {{ poll.questions.length }}
+                    </span>
+                    <span class="text-[#007681]">
+                      {{ getVotedQuestionsCount(poll) }} / {{ poll.questions.length }} votadas
+                    </span>
+                  </div>
+
+                  <!-- Visual Progress Track -->
+                  <div class="w-full h-2 rounded-[9999px] bg-[#1b4d4f]/10 overflow-hidden">
+                    <div
+                      class="h-full rounded-[9999px] bg-gradient-to-r from-[#1b4d4f] to-[#d49e35] transition-all duration-500"
+                      :style="{
+                        width: `${Math.round((getVotedQuestionsCount(poll) / poll.questions.length) * 100)}%`
+                      }"
+                    ></div>
+                  </div>
+
+                  <!-- Clickable Category Pills -->
+                  <div class="flex flex-wrap gap-2 pt-0.5">
+                    <button
+                      v-for="(q, qIdx) in poll.questions"
+                      :key="q.id"
+                      type="button"
+                      @click="setActiveQuestion(poll, qIdx)"
+                      :class="[
+                        'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[9999px] font-headline text-[11px] font-extrabold uppercase tracking-wider smooth-transition cursor-pointer border',
+                        getActiveQuestionIndex(poll) === qIdx
+                          ? 'bg-[#1b4d4f] text-white border-[#1b4d4f] shadow-sm'
+                          : q.has_voted
+                            ? 'bg-emerald-50 text-emerald-800 border-emerald-300 hover:border-emerald-500'
+                            : 'bg-white text-[#1b4d4f] border-[#1b4d4f]/15 hover:border-[#1b4d4f]/40'
+                      ]"
+                    >
+                      <span
+                        v-if="q.has_voted"
+                        class="material-symbols-outlined text-xs"
+                        :class="getActiveQuestionIndex(poll) === qIdx ? 'text-[#f3d078]' : 'text-emerald-600'"
+                      >
+                        check_circle
+                      </span>
+                      <span>#{{ qIdx + 1 }}</span>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- All Categories Completed Celebration Banner -->
+                <div
+                  v-if="isAllQuestionsVoted(poll)"
+                  class="rounded-2xl bg-gradient-to-br from-[#eaf2f1] to-[#fcf8ee] p-5 border border-[#d49e35]/35 text-center space-y-3"
+                >
+                  <div
+                    class="w-12 h-12 rounded-[9999px] bg-[#d49e35] text-white flex items-center justify-center mx-auto shadow-md"
+                  >
+                    <span class="material-symbols-outlined text-2xl">emoji_events</span>
+                  </div>
+                  <h4 class="font-headline font-extrabold text-lg text-[#1b4d4f]">
+                    ¡Completaste todas las categorías!
+                  </h4>
+                  <p class="text-xs sm:text-sm text-[#404848] max-w-lg mx-auto">
+                    Gracias por participar en cada categoría. Puedes recorrer los números arriba para
+                    revisar tus elecciones.
+                  </p>
+                </div>
+
+                <!-- Active Category Content -->
+                <div
+                  v-if="getActiveQuestion(poll)"
+                  class="rounded-2xl border border-[#1b4d4f]/12 bg-white p-4 sm:p-6 space-y-5 shadow-sm"
+                >
+                  <div class="space-y-1">
+                    <span
+                      class="inline-block font-headline text-[10px] font-extrabold uppercase tracking-widest text-[#d49e35]"
+                    >
+                      Categoría {{ getActiveQuestionIndex(poll) + 1 }}
+                    </span>
+                    <h4 class="font-headline text-lg sm:text-xl font-extrabold text-[#1b4d4f] leading-snug">
+                      {{ getActiveQuestion(poll)!.question }}
+                    </h4>
+                    <p
+                      v-if="getActiveQuestion(poll)!.description"
+                      class="text-xs sm:text-sm text-[#404848] leading-relaxed"
+                    >
+                      {{ getActiveQuestion(poll)!.description }}
+                    </p>
+                  </div>
+
+                  <!-- If this category is NOT yet voted -->
+                  <template v-if="!getActiveQuestion(poll)!.has_voted">
+                    <!-- Visual Photo Nominees Grid -->
+                    <div
+                      v-if="getActiveQuestion(poll)!.has_option_images"
+                      class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4"
+                    >
+                      <button
+                        v-for="option in getActiveQuestion(poll)!.options"
+                        :key="option.id"
+                        type="button"
+                        :disabled="submittingQuestionId === getActiveQuestion(poll)!.id"
+                        @click="selectQuestionOption(poll, getActiveQuestion(poll)!, option.id)"
+                        :class="[
+                          'group text-left rounded-2xl overflow-hidden border-2 smooth-transition flex flex-col bg-white',
+                          draftQuestionSelection[getActiveQuestion(poll)!.id] === option.id
+                            ? 'border-[#d49e35] ring-2 ring-[#d49e35]/30 shadow-md -translate-y-0.5 cursor-pointer'
+                            : 'border-[#eaf2f1] hover:border-[#1b4d4f]/40 hover:shadow-sm cursor-pointer'
+                        ]"
+                      >
+                        <div class="relative aspect-square w-full overflow-hidden bg-[#eaf2f1]">
+                          <img
+                            v-if="getOptionPhoto(option)"
+                            :src="getOptionPhoto(option)"
+                            :alt="option.label"
+                            @error="markOptionPhotoBroken(option.id)"
+                            class="w-full h-full object-cover object-top group-hover:scale-105 smooth-transition"
+                          />
+                          <div
+                            v-else
+                            class="w-full h-full bg-gradient-to-br from-[#1b4d4f] to-[#007681] flex items-center justify-center font-headline font-black text-2xl sm:text-3xl text-[#f3d078]"
+                          >
+                            {{ getOptionInitials(option.label) }}
+                          </div>
+                          <span
+                            :class="[
+                              'absolute top-2 right-2 w-7 h-7 rounded-[9999px] border-2 flex items-center justify-center smooth-transition shadow-md',
+                              draftQuestionSelection[getActiveQuestion(poll)!.id] === option.id
+                                ? 'bg-[#d49e35] border-white text-white scale-105'
+                                : 'bg-black/30 border-white/80 text-transparent backdrop-blur-sm'
+                            ]"
+                          >
+                            <span class="material-symbols-outlined text-base font-bold">check</span>
+                          </span>
+                        </div>
+                        <div
+                          class="p-3 flex-1 flex flex-col justify-center"
+                          :class="
+                            draftQuestionSelection[getActiveQuestion(poll)!.id] === option.id
+                              ? 'bg-[#fcf8ee]'
+                              : 'bg-white'
+                          "
+                        >
+                          <span class="font-headline font-extrabold text-xs sm:text-sm text-[#1b4d4f] leading-snug">
+                            {{ option.label }}
+                          </span>
+                          <span
+                            v-if="option.description"
+                            class="text-[11px] text-[#404848] leading-snug mt-0.5 line-clamp-2"
+                          >
+                            {{ option.description }}
+                          </span>
+                        </div>
+                      </button>
+                    </div>
+
+                    <!-- Text-Only Options List -->
+                    <div v-else class="space-y-2.5">
+                      <button
+                        v-for="option in getActiveQuestion(poll)!.options"
+                        :key="option.id"
+                        type="button"
+                        :disabled="submittingQuestionId === getActiveQuestion(poll)!.id"
+                        @click="selectQuestionOption(poll, getActiveQuestion(poll)!, option.id)"
+                        :class="[
+                          'w-full text-left rounded-2xl p-4 border-2 smooth-transition',
+                          draftQuestionSelection[getActiveQuestion(poll)!.id] === option.id
+                            ? 'border-[#1b4d4f] bg-[#eaf2f1]/70 shadow-sm cursor-pointer'
+                            : 'border-[#eaf2f1] hover:border-[#1b4d4f]/40 hover:bg-[#f6f9f8] cursor-pointer'
+                        ]"
+                      >
+                        <div class="flex items-start gap-3">
+                          <span
+                            :class="[
+                              'mt-0.5 w-5 h-5 rounded-[9999px] border-2 flex items-center justify-center shrink-0 smooth-transition',
+                              draftQuestionSelection[getActiveQuestion(poll)!.id] === option.id
+                                ? 'border-[#1b4d4f] bg-[#1b4d4f] text-white'
+                                : 'border-[#1b4d4f]/35 bg-white'
+                            ]"
+                          >
+                            <span
+                              v-if="draftQuestionSelection[getActiveQuestion(poll)!.id] === option.id"
+                              class="material-symbols-outlined text-[13px] font-bold"
+                            >
+                              check
+                            </span>
+                          </span>
+                          <div class="min-w-0">
+                            <span class="block text-sm sm:text-base font-semibold text-[#1c2424]">
+                              {{ option.label }}
+                            </span>
+                            <span v-if="option.description" class="block text-xs text-[#404848] mt-0.5">
+                              {{ option.description }}
+                            </span>
+                          </div>
+                        </div>
+                      </button>
+                    </div>
+                  </template>
+
+                  <!-- If this category IS already voted -->
+                  <div
+                    v-else
+                    class="rounded-2xl bg-[#eaf2f1]/70 border border-[#1b4d4f]/15 p-5 text-center space-y-3"
+                  >
+                    <div class="inline-flex items-center gap-1.5 text-xs font-headline font-extrabold uppercase tracking-wider text-emerald-700">
+                      <span class="material-symbols-outlined text-base">check_circle</span>
+                      Voto registrado en esta categoría
+                    </div>
+                    <div
+                      v-if="getQuestionVotedOption(getActiveQuestion(poll)!)"
+                      class="flex justify-center"
+                    >
+                      <div
+                        class="inline-flex items-center gap-2.5 px-4 py-2 rounded-[9999px] bg-white border border-[#1b4d4f]/15 text-xs sm:text-sm font-bold text-[#1b4d4f] shadow-sm"
+                      >
+                        <img
+                          v-if="getOptionPhoto(getQuestionVotedOption(getActiveQuestion(poll)!)!)"
+                          :src="getOptionPhoto(getQuestionVotedOption(getActiveQuestion(poll)!)!)"
+                          :alt="getQuestionVotedOption(getActiveQuestion(poll)!)!.label"
+                          class="w-8 h-8 rounded-[9999px] object-cover object-top ring-2 ring-[#d49e35] shrink-0"
+                        />
+                        <span>Tu elección: {{ getQuestionVotedOption(getActiveQuestion(poll)!)!.label }}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Category Navigation & Vote Action Bar -->
+                  <div class="pt-3 border-t border-[#eaf2f1] flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-2">
+                      <button
+                        type="button"
+                        :disabled="getActiveQuestionIndex(poll) === 0"
+                        @click="setActiveQuestion(poll, getActiveQuestionIndex(poll) - 1)"
+                        class="inline-flex items-center gap-1 px-3.5 py-2 rounded-[9999px] border border-[#1b4d4f]/20 text-[#1b4d4f] hover:bg-[#eaf2f1] font-headline text-[11px] font-extrabold uppercase tracking-wider smooth-transition cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
+                      >
+                        <span class="material-symbols-outlined text-sm">arrow_back</span>
+                        <span>Anterior</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        :disabled="getActiveQuestionIndex(poll) >= poll.questions.length - 1"
+                        @click="setActiveQuestion(poll, getActiveQuestionIndex(poll) + 1)"
+                        class="inline-flex items-center gap-1 px-3.5 py-2 rounded-[9999px] border border-[#1b4d4f]/20 text-[#1b4d4f] hover:bg-[#eaf2f1] font-headline text-[11px] font-extrabold uppercase tracking-wider smooth-transition cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
+                      >
+                        <span>Siguiente</span>
+                        <span class="material-symbols-outlined text-sm">arrow_forward</span>
+                      </button>
+                    </div>
+
+                    <button
+                      v-if="!getActiveQuestion(poll)!.has_voted"
+                      type="button"
+                      :disabled="
+                        !draftQuestionSelection[getActiveQuestion(poll)!.id] ||
+                        submittingQuestionId === getActiveQuestion(poll)!.id
+                      "
+                      @click="submitQuestionVote(poll, getActiveQuestion(poll)!)"
+                      :class="[
+                        'px-6 py-2.5 rounded-[9999px] font-headline text-xs font-extrabold uppercase tracking-wider smooth-transition flex items-center justify-center gap-2',
+                        draftQuestionSelection[getActiveQuestion(poll)!.id] &&
+                        submittingQuestionId !== getActiveQuestion(poll)!.id
+                          ? 'bg-[#d49e35] hover:bg-[#b88628] text-white shadow-md active:scale-95 cursor-pointer'
+                          : 'bg-[#eaf2f1] text-[#1b4d4f]/40 cursor-not-allowed'
+                      ]"
+                    >
+                      <span
+                        v-if="submittingQuestionId === getActiveQuestion(poll)!.id"
+                        class="w-4 h-4 border-2 border-[#1b4d4f]/30 border-t-[#1b4d4f] rounded-[9999px] animate-spin"
+                      ></span>
+                      <span>
+                        {{
+                          submittingQuestionId === getActiveQuestion(poll)!.id
+                            ? 'Registrando...'
+                            : 'Votar en esta categoría'
+                        }}
+                      </span>
+                      <span
+                        v-if="submittingQuestionId !== getActiveQuestion(poll)!.id"
+                        class="material-symbols-outlined text-base"
+                      >
+                        how_to_vote
+                      </span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- ============================================================ -->
+              <!-- SINGLE-QUESTION / REGISTRATION POLL FLOW (100% preserved)    -->
+              <!-- ============================================================ -->
               <!-- Voting / Registration Options (when not yet voted) -->
-              <div v-if="!poll.has_voted" class="space-y-5">
+              <div v-else-if="!poll.has_voted" class="space-y-5">
                 <!-- VISUAL NOMINEE CARDS GRID (when poll has option images) -->
                 <div
                   v-if="poll.options.length > 0 && poll.has_option_images"
@@ -1154,11 +1651,12 @@ const submitVote = async (poll: CommunityPoll) => {
               </transition>
             </div>
 
-            <!-- Poll Footer Action -->
-            <div
-              v-if="!poll.has_voted"
-              class="pt-4 border-t border-[#eaf2f1] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-            >
+            <!-- Poll Footer Action (Single-question & Registration polls only; multi-question has its own per-category footer) -->
+            <template v-if="!poll.is_multi_question">
+              <div
+                v-if="!poll.has_voted"
+                class="pt-4 border-t border-[#eaf2f1] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+              >
               <span class="text-xs text-[#404848] font-medium flex items-center gap-1.5">
                 <span class="material-symbols-outlined text-base text-[#007681]">lock</span>
                 {{
@@ -1219,6 +1717,7 @@ const submitVote = async (poll: CommunityPoll) => {
                 }}
               </span>
             </div>
+            </template>
             </div>
           </article>
         </div>
