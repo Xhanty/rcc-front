@@ -19,6 +19,7 @@ interface PollQuestion {
   total_votes: number
   has_voted: boolean
   voted_option_id: number | null
+  winners: PollOption[]
   options: PollOption[]
 }
 
@@ -37,6 +38,9 @@ interface CommunityPoll {
   questions_count: number
   has_option_images: boolean
   banner_image_url: string | null
+  is_open: boolean
+  show_results: boolean
+  mode: 'voting' | 'registration' | 'results' | string
   questions: PollQuestion[]
   options: PollOption[]
 }
@@ -176,6 +180,7 @@ const mapOption = (opt: any): PollOption => ({
 
 const mapQuestion = (q: any): PollQuestion => {
   const opts: PollOption[] = Array.isArray(q.options) ? q.options.map(mapOption) : []
+  const winners: PollOption[] = Array.isArray(q.winners) ? q.winners.map(mapOption) : []
   return {
     id: q.id,
     question: q.question || '',
@@ -184,6 +189,7 @@ const mapQuestion = (q: any): PollQuestion => {
     total_votes: Number(q.total_votes ?? 0),
     has_voted: Boolean(q.has_voted),
     voted_option_id: q.voted_option_id ?? null,
+    winners,
     options: opts
   }
 }
@@ -194,6 +200,7 @@ const mapPoll = (raw: any): CommunityPoll => {
     ? raw.questions.map(mapQuestion)
     : []
   const isMulti = Boolean(raw.is_multi_question) || mappedQuestions.length > 1
+  const showResults = Boolean(raw.show_results) || raw.mode === 'results'
 
   return {
     id: raw.id,
@@ -213,6 +220,9 @@ const mapPoll = (raw: any): CommunityPoll => {
       mappedOptions.some((o) => Boolean(o.image_url)) ||
       mappedQuestions.some((q) => q.has_option_images),
     banner_image_url: raw.banner_image_url || null,
+    is_open: raw.is_open !== undefined ? Boolean(raw.is_open) : !showResults,
+    show_results: showResults,
+    mode: raw.mode || (showResults ? 'results' : raw.requires_registration ? 'registration' : 'voting'),
     questions: mappedQuestions,
     options: mappedOptions
   }
@@ -335,6 +345,40 @@ const getSingleDistinctQuestion = (poll: CommunityPoll): PollQuestion | null => 
   if (!q || !q.question.trim()) return null
   if (q.question.trim().toLowerCase() === poll.question.trim().toLowerCase()) return null
   return q
+}
+
+const isResultsMode = (poll: CommunityPoll): boolean =>
+  Boolean(poll.show_results || poll.mode === 'results')
+
+const getResultsQuestions = (poll: CommunityPoll): PollQuestion[] => {
+  if (poll.questions.length > 0) return poll.questions
+  if (poll.options.length === 0) return []
+  const maxVotes = Math.max(...poll.options.map((o) => o.votes_count), 0)
+  const inferredWinners = maxVotes > 0 ? poll.options.filter((o) => o.votes_count === maxVotes) : []
+  return [
+    {
+      id: poll.id,
+      question: poll.question,
+      description: null,
+      has_option_images: poll.has_option_images,
+      total_votes: poll.total_votes,
+      has_voted: poll.has_voted,
+      voted_option_id: poll.voted_option_id,
+      winners: inferredWinners,
+      options: poll.options
+    }
+  ]
+}
+
+const getSortedOptions = (question: PollQuestion): PollOption[] =>
+  [...question.options].sort((a, b) => b.votes_count - a.votes_count)
+
+const isOptionWinner = (question: PollQuestion, optionId: number): boolean =>
+  question.winners.some((w) => w.id === optionId)
+
+const formatPercentage = (pct: number): string => {
+  const num = Number(pct || 0)
+  return Number.isInteger(num) ? `${num}%` : `${num.toFixed(1)}%`
 }
 
 const isAllQuestionsVoted = (poll: CommunityPoll): boolean =>
@@ -878,9 +922,9 @@ const submitVote = async (poll: CommunityPoll) => {
           v-else-if="polls.length > 0"
           :class="[
             'grid grid-cols-1 gap-6 sm:gap-8 items-start',
-            polls.length === 1 && !polls[0]?.is_multi_question
+            polls.length === 1 && !polls[0]?.is_multi_question && !isResultsMode(polls[0]!)
               ? 'max-w-2xl mx-auto'
-              : polls.length === 1 && polls[0]?.is_multi_question
+              : polls.length === 1 && (polls[0]?.is_multi_question || isResultsMode(polls[0]!))
                 ? 'max-w-5xl mx-auto'
                 : 'lg:grid-cols-2'
           ]"
@@ -890,8 +934,9 @@ const submitVote = async (poll: CommunityPoll) => {
             :key="poll.id"
             v-reveal="{ direction: 'up', delay: 60 + pIdx * 80 }"
             :class="[
-              'bg-white rounded-3xl overflow-hidden shadow-md border border-[#1b4d4f]/10 flex flex-col justify-between',
-              poll.is_multi_question && polls.length > 1 ? 'lg:col-span-2' : ''
+              'bg-white rounded-3xl overflow-hidden shadow-md border flex flex-col justify-between',
+              isResultsMode(poll) ? 'border-[#d49e35]/45 shadow-[#d49e35]/10' : 'border-[#1b4d4f]/10',
+              (poll.is_multi_question || isResultsMode(poll)) && polls.length > 1 ? 'lg:col-span-2' : ''
             ]"
           >
             <!-- Optional Poll Banner (full width, uncropped, zero text overlay) -->
@@ -925,7 +970,14 @@ const submitVote = async (poll: CommunityPoll) => {
                     {{ poll.tag }}
                   </span>
                   <span
-                    v-if="poll.requires_registration"
+                    v-if="isResultsMode(poll)"
+                    class="inline-flex items-center gap-1 px-3 py-1 rounded-[9999px] bg-[#d49e35] text-white font-headline text-[10px] font-extrabold uppercase tracking-wider shadow-sm"
+                  >
+                    <span class="material-symbols-outlined text-xs">emoji_events</span>
+                    <span>Resultados Oficiales</span>
+                  </span>
+                  <span
+                    v-else-if="poll.requires_registration"
                     class="inline-flex items-center gap-1 px-3 py-1 rounded-[9999px] bg-[#d49e35]/15 text-[#9a6e17] border border-[#d49e35]/35 font-headline text-[10px] font-extrabold uppercase tracking-wider"
                   >
                     <span class="material-symbols-outlined text-xs">assignment_ind</span>
@@ -955,9 +1007,167 @@ const submitVote = async (poll: CommunityPoll) => {
               </div>
 
               <!-- ============================================================ -->
+              <!-- OFFICIAL RESULTS / WINNERS SHOWCASE (mode === 'results')     -->
+              <!-- ============================================================ -->
+              <div v-if="isResultsMode(poll)" class="space-y-5">
+                <div
+                  :class="[
+                    'grid grid-cols-1 gap-4 sm:gap-5',
+                    getResultsQuestions(poll).length > 1 ? 'md:grid-cols-2' : ''
+                  ]"
+                >
+                  <div
+                    v-for="(q, qIdx) in getResultsQuestions(poll)"
+                    :key="q.id"
+                    class="rounded-2xl border border-[#1b4d4f]/12 bg-[#fcfdfd] p-4 sm:p-5 flex flex-col justify-between gap-4 shadow-sm"
+                  >
+                    <!-- Category Header -->
+                    <div class="flex items-start justify-between gap-3">
+                      <div class="min-w-0">
+                        <span
+                          v-if="getResultsQuestions(poll).length > 1"
+                          class="inline-block font-headline text-[10px] font-extrabold uppercase tracking-widest text-[#d49e35]"
+                        >
+                          Categoría #{{ qIdx + 1 }}
+                        </span>
+                        <h4
+                          v-if="
+                            getResultsQuestions(poll).length > 1 ||
+                            q.question.trim().toLowerCase() !== poll.question.trim().toLowerCase()
+                          "
+                          class="font-headline text-base sm:text-lg font-extrabold text-[#1b4d4f] leading-snug"
+                        >
+                          {{ q.question }}
+                        </h4>
+                        <p v-if="q.description" class="text-xs text-[#404848] mt-0.5 leading-relaxed">
+                          {{ q.description }}
+                        </p>
+                      </div>
+                      <span
+                        class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-[9999px] bg-[#eaf2f1] text-[#1b4d4f] font-headline text-[10px] font-extrabold uppercase tracking-wider"
+                      >
+                        {{ q.total_votes }} {{ q.total_votes === 1 ? 'voto' : 'votos' }}
+                      </span>
+                    </div>
+
+                    <!-- 🏆 Winner(s) Spotlight Banner (supports single winner or ties) -->
+                    <div
+                      v-if="q.winners.length > 0"
+                      class="rounded-2xl bg-gradient-to-br from-[#1b4d4f] via-[#154042] to-[#0f2e30] text-white p-4 border border-[#d49e35]/50 shadow-md space-y-3"
+                    >
+                      <div class="flex items-center gap-1.5 text-[10px] font-headline font-extrabold uppercase tracking-[0.18em] text-[#f3d078]">
+                        <span class="material-symbols-outlined text-sm text-[#f3d078]">emoji_events</span>
+                        <span>
+                          {{ q.winners.length > 1 ? 'Empate en 1er Lugar' : 'Ganador(a) Oficial' }}
+                        </span>
+                      </div>
+
+                      <div class="space-y-3">
+                        <div
+                          v-for="winner in q.winners"
+                          :key="winner.id"
+                          class="flex items-center gap-3.5"
+                        >
+                          <div
+                            class="w-16 h-16 sm:w-18 sm:h-18 rounded-[9999px] overflow-hidden ring-[3px] ring-[#f3d078] bg-[#0e2d2f] shrink-0 shadow-lg"
+                          >
+                            <img
+                              v-if="getOptionPhoto(winner)"
+                              :src="getOptionPhoto(winner)"
+                              :alt="winner.label"
+                              @error="markOptionPhotoBroken(winner.id)"
+                              class="w-full h-full object-cover object-top"
+                            />
+                            <div
+                              v-else
+                              class="w-full h-full flex items-center justify-center font-headline font-black text-xl text-[#f3d078]"
+                            >
+                              {{ getOptionInitials(winner.label) }}
+                            </div>
+                          </div>
+
+                          <div class="min-w-0 flex-1">
+                            <div class="font-headline font-black text-base sm:text-lg text-white leading-tight">
+                              🏆 {{ winner.label }}
+                            </div>
+                            <p
+                              v-if="winner.description"
+                              class="text-[11px] text-[#f3d078]/90 leading-snug mt-0.5 line-clamp-2"
+                            >
+                              {{ winner.description }}
+                            </p>
+                            <div class="mt-1.5 inline-flex items-center gap-2 text-xs font-headline font-extrabold text-[#f3d078]">
+                              <span>{{ formatPercentage(winner.percentage) }}</span>
+                              <span class="text-white/40">•</span>
+                              <span class="text-white/85 font-semibold">
+                                {{ winner.votes_count }} {{ winner.votes_count === 1 ? 'voto' : 'votos' }}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- Full Final Standings with Percentage Bars -->
+                    <div class="space-y-2.5 pt-1">
+                      <div
+                        v-for="opt in getSortedOptions(q)"
+                        :key="opt.id"
+                        class="space-y-1"
+                      >
+                        <div class="flex items-center justify-between gap-2 text-xs">
+                          <div class="flex items-center gap-2 min-w-0">
+                            <img
+                              v-if="getOptionPhoto(opt)"
+                              :src="getOptionPhoto(opt)"
+                              :alt="opt.label"
+                              @error="markOptionPhotoBroken(opt.id)"
+                              class="w-7 h-7 rounded-[9999px] object-cover object-top shrink-0 border border-[#1b4d4f]/15"
+                            />
+                            <span
+                              class="truncate"
+                              :class="
+                                isOptionWinner(q, opt.id)
+                                  ? 'font-headline font-extrabold text-[#1b4d4f]'
+                                  : 'font-semibold text-[#404848]'
+                              "
+                            >
+                              {{ opt.label }}
+                            </span>
+                            <span
+                              v-if="isOptionWinner(q, opt.id)"
+                              class="material-symbols-outlined text-sm text-[#d49e35] shrink-0"
+                            >
+                              emoji_events
+                            </span>
+                          </div>
+                          <div class="shrink-0 font-headline font-extrabold text-[11px] text-[#1b4d4f]">
+                            {{ formatPercentage(opt.percentage) }}
+                            <span class="font-normal text-[#707979]">({{ opt.votes_count }})</span>
+                          </div>
+                        </div>
+
+                        <div class="w-full h-2 rounded-[9999px] bg-[#eaf2f1] overflow-hidden">
+                          <div
+                            class="h-full rounded-[9999px] transition-all duration-700"
+                            :class="
+                              isOptionWinner(q, opt.id)
+                                ? 'bg-gradient-to-r from-[#d49e35] to-[#e8b84b]'
+                                : 'bg-[#1b4d4f]/35'
+                            "
+                            :style="{ width: `${Math.min(100, Math.max(0, Number(opt.percentage || 0)))}%` }"
+                          ></div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- ============================================================ -->
               <!-- MULTI-CATEGORY POLL FLOW (e.g. «🏆 ¡Llegaron LOS MÁS 2026!») -->
               <!-- ============================================================ -->
-              <div v-if="poll.is_multi_question && poll.questions.length > 0" class="space-y-5">
+              <div v-else-if="poll.is_multi_question && poll.questions.length > 0" class="space-y-5">
                 <!-- Category Progress Bar & Horizontal Scrollable Stepper (scales smoothly up to 10+ categories) -->
                 <div class="rounded-2xl bg-[#f6f9f8] p-3.5 sm:p-4 border border-[#1b4d4f]/10 space-y-2.5">
                   <div class="flex items-center justify-between gap-2 text-[11px] sm:text-xs font-headline font-extrabold uppercase tracking-wider">
@@ -1692,8 +1902,16 @@ const submitVote = async (poll: CommunityPoll) => {
               </transition>
             </div>
 
-            <!-- Poll Footer Action (Single-question & Registration polls only; multi-question has its own per-category footer) -->
-            <template v-if="!poll.is_multi_question">
+            <!-- Poll Footer Action -->
+            <div
+              v-if="isResultsMode(poll)"
+              class="pt-4 border-t border-[#eaf2f1] flex items-center justify-center gap-2 text-xs font-headline font-extrabold uppercase tracking-wider text-[#9a6e17]"
+            >
+              <span class="material-symbols-outlined text-base text-[#d49e35]">emoji_events</span>
+              <span>Votación finalizada · Resultados oficiales publicados</span>
+            </div>
+
+            <template v-else-if="!poll.is_multi_question">
               <div
                 v-if="!poll.has_voted"
                 class="pt-4 border-t border-[#eaf2f1] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
