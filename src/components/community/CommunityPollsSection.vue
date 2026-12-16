@@ -796,11 +796,11 @@ const submitVote = async (poll: CommunityPoll) => {
 <template>
   <section
     id="encuestas"
-    class="bg-[#fcf9f8] px-6 lg:px-12 pt-6 sm:pt-10 pb-16 relative z-20 font-jakarta scroll-mt-24"
+    class="bg-[#fcf9f8] px-3 sm:px-6 lg:px-12 pt-6 sm:pt-10 pb-16 relative z-20 font-jakarta scroll-mt-24"
   >
     <div class="max-w-7xl mx-auto">
       <div
-        class="bg-[#eaf2f1] rounded-[2.5rem] p-6 sm:p-10 lg:p-12 border border-[#1b4d4f]/15 shadow-xl shadow-[#1b4d4f]/10"
+        class="bg-[#eaf2f1] rounded-[1.75rem] sm:rounded-[2.5rem] p-3.5 sm:p-10 lg:p-12 border border-[#1b4d4f]/15 shadow-xl shadow-[#1b4d4f]/10"
       >
         <!-- Section Header -->
         <div
@@ -914,8 +914,8 @@ const submitVote = async (poll: CommunityPoll) => {
               />
             </div>
 
-            <div class="p-6 sm:p-8 flex-1 flex flex-col justify-between gap-6">
-              <div class="space-y-5">
+            <div class="p-4 sm:p-8 flex-1 flex flex-col justify-between gap-5 sm:gap-6">
+              <div class="space-y-4 sm:space-y-5">
               <!-- Poll Meta -->
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div class="flex flex-wrap items-center gap-2">
@@ -958,9 +958,9 @@ const submitVote = async (poll: CommunityPoll) => {
               <!-- MULTI-CATEGORY POLL FLOW (e.g. «🏆 ¡Llegaron LOS MÁS 2026!») -->
               <!-- ============================================================ -->
               <div v-if="poll.is_multi_question && poll.questions.length > 0" class="space-y-5">
-                <!-- Category Progress Bar & Stepper Pills -->
-                <div class="rounded-2xl bg-[#f6f9f8] p-4 border border-[#1b4d4f]/10 space-y-3">
-                  <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-headline font-extrabold uppercase tracking-wider">
+                <!-- Category Progress Bar & Horizontal Scrollable Stepper (scales smoothly up to 10+ categories) -->
+                <div class="rounded-2xl bg-[#f6f9f8] p-3.5 sm:p-4 border border-[#1b4d4f]/10 space-y-2.5">
+                  <div class="flex items-center justify-between gap-2 text-[11px] sm:text-xs font-headline font-extrabold uppercase tracking-wider">
                     <span class="text-[#1b4d4f]">
                       Categoría {{ getActiveQuestionIndex(poll) + 1 }} de {{ poll.questions.length }}
                     </span>
@@ -979,15 +979,16 @@ const submitVote = async (poll: CommunityPoll) => {
                     ></div>
                   </div>
 
-                  <!-- Clickable Category Pills -->
-                  <div class="flex flex-wrap gap-2 pt-0.5">
+                  <!-- Single-row Horizontal Scrollable Category Pills (never wraps into messy rows on mobile) -->
+                  <div class="flex items-center gap-1.5 overflow-x-auto pb-1 pt-0.5 category-pills-scroll">
                     <button
                       v-for="(q, qIdx) in poll.questions"
                       :key="q.id"
                       type="button"
                       @click="setActiveQuestion(poll, qIdx)"
+                      :title="q.question"
                       :class="[
-                        'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[9999px] font-headline text-[11px] font-extrabold uppercase tracking-wider smooth-transition cursor-pointer border',
+                        'shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-[9999px] font-headline text-[11px] font-extrabold uppercase tracking-wider smooth-transition cursor-pointer border',
                         getActiveQuestionIndex(poll) === qIdx
                           ? 'bg-[#1b4d4f] text-white border-[#1b4d4f] shadow-sm'
                           : q.has_voted
@@ -1026,10 +1027,10 @@ const submitVote = async (poll: CommunityPoll) => {
                   </p>
                 </div>
 
-                <!-- Active Category Content -->
+                <!-- Active Category Content (flat & full-width on mobile to maximize photo room; framed on sm+) -->
                 <div
                   v-if="getActiveQuestion(poll)"
-                  class="rounded-2xl border border-[#1b4d4f]/12 bg-white p-4 sm:p-6 space-y-5 shadow-sm"
+                  class="sm:rounded-2xl sm:border sm:border-[#1b4d4f]/12 bg-white sm:p-6 space-y-4 sm:space-y-5 sm:shadow-sm"
                 >
                   <div class="space-y-1">
                     <span
@@ -1050,10 +1051,10 @@ const submitVote = async (poll: CommunityPoll) => {
 
                   <!-- If this category is NOT yet voted -->
                   <template v-if="!getActiveQuestion(poll)!.has_voted">
-                    <!-- Visual Photo Nominees Grid -->
+                    <!-- Visual Photo Nominees: spacious horizontal rows on mobile (zero face overlap), portrait grid on sm+ -->
                     <div
                       v-if="getActiveQuestion(poll)!.has_option_images"
-                      class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4"
+                      class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4"
                     >
                       <button
                         v-for="option in getActiveQuestion(poll)!.options"
@@ -1062,13 +1063,16 @@ const submitVote = async (poll: CommunityPoll) => {
                         :disabled="submittingQuestionId === getActiveQuestion(poll)!.id"
                         @click="selectQuestionOption(poll, getActiveQuestion(poll)!, option.id)"
                         :class="[
-                          'group text-left rounded-2xl overflow-hidden border-2 smooth-transition flex flex-col bg-white',
+                          'group text-left rounded-2xl overflow-hidden border-2 smooth-transition flex flex-row sm:flex-col items-center sm:items-stretch p-2.5 sm:p-0 gap-3.5 sm:gap-0',
                           draftQuestionSelection[getActiveQuestion(poll)!.id] === option.id
-                            ? 'border-[#d49e35] ring-2 ring-[#d49e35]/30 shadow-md -translate-y-0.5 cursor-pointer'
-                            : 'border-[#eaf2f1] hover:border-[#1b4d4f]/40 hover:shadow-sm cursor-pointer'
+                            ? 'border-[#d49e35] ring-2 ring-[#d49e35]/30 bg-[#fcf8ee] shadow-md sm:-translate-y-0.5 cursor-pointer'
+                            : 'border-[#eaf2f1] bg-white hover:border-[#1b4d4f]/40 hover:shadow-sm cursor-pointer'
                         ]"
                       >
-                        <div class="relative aspect-square w-full overflow-hidden bg-[#eaf2f1]">
+                        <!-- Nominee Portrait (80x80 crisp rounded square on mobile; full square on sm+) -->
+                        <div
+                          class="relative w-20 h-20 sm:w-full sm:h-auto sm:aspect-square rounded-xl sm:rounded-none shrink-0 overflow-hidden bg-[#eaf2f1]"
+                        >
                           <img
                             v-if="getOptionPhoto(option)"
                             :src="getOptionPhoto(option)"
@@ -1078,39 +1082,48 @@ const submitVote = async (poll: CommunityPoll) => {
                           />
                           <div
                             v-else
-                            class="w-full h-full bg-gradient-to-br from-[#1b4d4f] to-[#007681] flex items-center justify-center font-headline font-black text-2xl sm:text-3xl text-[#f3d078]"
+                            class="w-full h-full bg-gradient-to-br from-[#1b4d4f] to-[#007681] flex items-center justify-center font-headline font-black text-xl sm:text-3xl text-[#f3d078]"
                           >
                             {{ getOptionInitials(option.label) }}
                           </div>
+
+                          <!-- Desktop/Tablet Corner Check Badge (hidden on mobile so it never covers faces) -->
                           <span
                             :class="[
-                              'absolute top-2 right-2 w-7 h-7 rounded-[9999px] border-2 flex items-center justify-center smooth-transition shadow-md',
+                              'hidden sm:flex absolute top-2.5 right-2.5 w-6 h-6 rounded-[9999px] border-2 items-center justify-center smooth-transition shadow-md',
                               draftQuestionSelection[getActiveQuestion(poll)!.id] === option.id
                                 ? 'bg-[#d49e35] border-white text-white scale-105'
-                                : 'bg-black/30 border-white/80 text-transparent backdrop-blur-sm'
+                                : 'bg-black/25 border-white/80 text-transparent backdrop-blur-sm'
                             ]"
                           >
-                            <span class="material-symbols-outlined text-base font-bold">check</span>
+                            <span class="material-symbols-outlined text-sm font-bold">check</span>
                           </span>
                         </div>
-                        <div
-                          class="p-3 flex-1 flex flex-col justify-center"
-                          :class="
-                            draftQuestionSelection[getActiveQuestion(poll)!.id] === option.id
-                              ? 'bg-[#fcf8ee]'
-                              : 'bg-white'
-                          "
-                        >
-                          <span class="font-headline font-extrabold text-xs sm:text-sm text-[#1b4d4f] leading-snug">
+
+                        <!-- Nominee Name & Subtitle -->
+                        <div class="flex-1 min-w-0 sm:p-3.5 flex flex-col justify-center">
+                          <span class="font-headline font-extrabold text-sm sm:text-[15px] text-[#1b4d4f] leading-snug">
                             {{ option.label }}
                           </span>
                           <span
                             v-if="option.description"
-                            class="text-[11px] text-[#404848] leading-snug mt-0.5 line-clamp-2"
+                            class="text-xs text-[#404848] leading-snug mt-0.5 line-clamp-2"
                           >
                             {{ option.description }}
                           </span>
                         </div>
+
+                        <!-- Mobile Right-Side Clean Radio/Check Circle (never touches the photo) -->
+                        <span
+                          :class="[
+                            'sm:hidden w-6 h-6 rounded-[9999px] border-2 flex items-center justify-center shrink-0 mr-1 smooth-transition',
+                            draftQuestionSelection[getActiveQuestion(poll)!.id] === option.id
+                              ? 'bg-[#d49e35] border-[#d49e35] text-white'
+                              : 'border-[#1b4d4f]/30 bg-white text-transparent'
+                          ]"
+                        >
+                          <span class="material-symbols-outlined text-sm font-bold">check</span>
+                        </span>
                       </button>
                     </div>
 
@@ -1186,13 +1199,13 @@ const submitVote = async (poll: CommunityPoll) => {
                   </div>
 
                   <!-- Category Navigation & Vote Action Bar -->
-                  <div class="pt-3 border-t border-[#eaf2f1] flex flex-wrap items-center justify-between gap-3">
-                    <div class="flex items-center gap-2">
+                  <div class="pt-3.5 border-t border-[#eaf2f1] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto">
                       <button
                         type="button"
                         :disabled="getActiveQuestionIndex(poll) === 0"
                         @click="setActiveQuestion(poll, getActiveQuestionIndex(poll) - 1)"
-                        class="inline-flex items-center gap-1 px-3.5 py-2 rounded-[9999px] border border-[#1b4d4f]/20 text-[#1b4d4f] hover:bg-[#eaf2f1] font-headline text-[11px] font-extrabold uppercase tracking-wider smooth-transition cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
+                        class="inline-flex items-center justify-center gap-1 px-3.5 py-2.5 sm:py-2 rounded-[9999px] border border-[#1b4d4f]/20 text-[#1b4d4f] hover:bg-[#eaf2f1] font-headline text-[11px] font-extrabold uppercase tracking-wider smooth-transition cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
                       >
                         <span class="material-symbols-outlined text-sm">arrow_back</span>
                         <span>Anterior</span>
@@ -1202,7 +1215,7 @@ const submitVote = async (poll: CommunityPoll) => {
                         type="button"
                         :disabled="getActiveQuestionIndex(poll) >= poll.questions.length - 1"
                         @click="setActiveQuestion(poll, getActiveQuestionIndex(poll) + 1)"
-                        class="inline-flex items-center gap-1 px-3.5 py-2 rounded-[9999px] border border-[#1b4d4f]/20 text-[#1b4d4f] hover:bg-[#eaf2f1] font-headline text-[11px] font-extrabold uppercase tracking-wider smooth-transition cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
+                        class="inline-flex items-center justify-center gap-1 px-3.5 py-2.5 sm:py-2 rounded-[9999px] border border-[#1b4d4f]/20 text-[#1b4d4f] hover:bg-[#eaf2f1] font-headline text-[11px] font-extrabold uppercase tracking-wider smooth-transition cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
                       >
                         <span>Siguiente</span>
                         <span class="material-symbols-outlined text-sm">arrow_forward</span>
@@ -1218,7 +1231,7 @@ const submitVote = async (poll: CommunityPoll) => {
                       "
                       @click="submitQuestionVote(poll, getActiveQuestion(poll)!)"
                       :class="[
-                        'px-6 py-2.5 rounded-[9999px] font-headline text-xs font-extrabold uppercase tracking-wider smooth-transition flex items-center justify-center gap-2',
+                        'w-full sm:w-auto px-6 py-3 sm:py-2.5 rounded-[9999px] font-headline text-xs font-extrabold uppercase tracking-wider smooth-transition flex items-center justify-center gap-2',
                         draftQuestionSelection[getActiveQuestion(poll)!.id] &&
                         submittingQuestionId !== getActiveQuestion(poll)!.id
                           ? 'bg-[#d49e35] hover:bg-[#b88628] text-white shadow-md active:scale-95 cursor-pointer'
@@ -1777,5 +1790,19 @@ const submitVote = async (poll: CommunityPoll) => {
 .fade-enter-from,
 .fade-leave-to {
   opacity: 0;
+}
+
+.category-pills-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(27, 77, 79, 0.25) transparent;
+}
+
+.category-pills-scroll::-webkit-scrollbar {
+  height: 4px;
+}
+
+.category-pills-scroll::-webkit-scrollbar-thumb {
+  background: rgba(27, 77, 79, 0.25);
+  border-radius: 9999px;
 }
 </style>
