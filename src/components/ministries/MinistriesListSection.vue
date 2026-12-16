@@ -31,8 +31,14 @@ const hasError = ref(false)
 const brokenImageIds = ref<Record<number, boolean>>({})
 const activeMinistry = ref<Ministry | null>(null)
 
+const isKoinonia = (min: { title: string; slug: string }): boolean =>
+  /koinon[ií]a/i.test(`${min.title} ${min.slug}`)
+
 const inferMinistryMeta = (title: string, slug: string): { icon: string; tag: string; category: string } => {
   const text = `${title} ${slug}`.toLowerCase()
+  if (/koinon[ií]a/.test(text)) {
+    return { icon: 'diversity_3', tag: 'Comunión Fraterna', category: 'comunidad' }
+  }
   if (/m[uú]sica|salmist|alabanza|coro|adoraci/.test(text)) {
     return { icon: 'music_note', tag: 'Alabanza', category: 'alabanza' }
   }
@@ -461,7 +467,7 @@ const getMeetingSummary = (min: Ministry) => {
                   <div>
                     <span
                       class="font-headline text-[10px] font-extrabold uppercase tracking-widest text-[#d49e35] block">
-                      Líder del Ministerio
+                      {{ isKoinonia(activeMinistry) ? 'Líder de la Koinonía' : 'Líder del Ministerio' }}
                     </span>
                     <span class="font-headline text-sm sm:text-base font-bold text-[#1b4d4f]">
                       {{ activeMinistry.leaders[0]?.name }}
@@ -473,7 +479,13 @@ const getMeetingSummary = (min: Ministry) => {
                   <span
                     class="font-headline text-[10px] font-extrabold uppercase tracking-widest text-[#d49e35] flex items-center gap-1.5">
                     <span class="material-symbols-outlined text-sm">workspace_premium</span>
-                    <span>Líderes del Ministerio ({{ activeMinistry.leaders.length }})</span>
+                    <span>
+                      {{
+                        isKoinonia(activeMinistry)
+                          ? `Líderes de la Koinonía (${activeMinistry.leaders.length})`
+                          : `Líderes del Ministerio (${activeMinistry.leaders.length})`
+                      }}
+                    </span>
                   </span>
                   <div class="flex flex-wrap gap-2">
                     <span v-for="leader in activeMinistry.leaders" :key="leader.id"
@@ -486,7 +498,11 @@ const getMeetingSummary = (min: Ministry) => {
 
                 <div v-if="activeMinistry.servants.length > 0" class="space-y-2">
                   <span class="font-headline text-[10px] font-extrabold uppercase tracking-widest text-[#007681] block">
-                    Servidores ({{ activeMinistry.servants.length }})
+                    {{
+                      isKoinonia(activeMinistry)
+                        ? `Hermanos (${activeMinistry.servants.length})`
+                        : `Servidores (${activeMinistry.servants.length})`
+                    }}
                   </span>
                   <div class="flex flex-wrap gap-2">
                     <span v-for="servant in activeMinistry.servants" :key="servant.id"
@@ -502,7 +518,7 @@ const getMeetingSummary = (min: Ministry) => {
               <div class="flex flex-col sm:flex-row gap-3 pt-2">
                 <a href="#contact" @click="closeMinistryModal"
                   class="flex-1 bg-[#d49e35] hover:bg-[#b88628] text-white font-headline font-bold text-xs uppercase tracking-widest py-3.5 px-6 rounded-[9999px] shadow-md smooth-transition active:scale-95 flex items-center justify-center gap-2">
-                  <span>Quiero servir aquí</span>
+                  <span>{{ isKoinonia(activeMinistry) ? 'Quiero ser parte' : 'Quiero servir aquí' }}</span>
                   <span class="material-symbols-outlined text-base">north_east</span>
                 </a>
                 <button type="button" @click="closeMinistryModal"
