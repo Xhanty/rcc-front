@@ -1,75 +1,145 @@
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, watch, onMounted, onUnmounted, nextTick } from 'vue'
+
+const props = defineProps<{
+  currentPage: string
+}>()
 
 const isVisible = ref(true)
 const isExiting = ref(false)
 
 let safetyTimer: ReturnType<typeof setTimeout> | null = null
 let hideTimer: ReturnType<typeof setTimeout> | null = null
-let dismissed = false
+let exitTimer: ReturnType<typeof setTimeout> | null = null
+let runToken = 0
 
-const MIN_DISPLAY_MS = 550
-const MAX_WAIT_MS = 2200
-const mountedAt = Date.now()
-
-const dismissSplash = () => {
-  if (dismissed) return
-  dismissed = true
-
-  const elapsed = Date.now() - mountedAt
-  const remaining = Math.max(0, MIN_DISPLAY_MS - elapsed)
-
-  hideTimer = setTimeout(() => {
-    isExiting.value = true
-    document.body.style.overflow = ''
-    setTimeout(() => {
-      isVisible.value = false
-    }, 520)
-  }, remaining)
+const clearTimers = () => {
+  if (safetyTimer) {
+    clearTimeout(safetyTimer)
+    safetyTimer = null
+  }
+  if (hideTimer) {
+    clearTimeout(hideTimer)
+    hideTimer = null
+  }
+  if (exitTimer) {
+    clearTimeout(exitTimer)
+    exitTimer = null
+  }
 }
 
-onMounted(() => {
+const waitForAboveFoldImages = (maxWaitMs: number): Promise<void> => {
+  return new Promise<void>((resolve) => {
+    const fallback = setTimeout(resolve, maxWaitMs)
+    nextTick(() => {
+      // Check images inside <main> that are currently rendered
+      const imgs = Array.from(document.querySelectorAll('main img')).slice(0, 4) as HTMLImageElement[]
+      const pending = imgs.filter((img) => !img.complete)
+      if (pending.length === 0) {
+        clearTimeout(fallback)
+        resolve()
+        return
+      }
+      let remaining = pending.length
+      const doneOne = () => {
+        remaining -= 1
+        if (remaining <= 0) {
+          clearTimeout(fallback)
+          resolve()
+        }
+      }
+      pending.forEach((img) => {
+        img.addEventListener('load', doneOne, { once: true })
+        img.addEventListener('error', doneOne, { once: true })
+      })
+    })
+  })
+}
+
+const runLoaderCycle = (page: string, isInitial: boolean) => {
+  clearTimers()
+  const myToken = ++runToken
+  const startedAt = Date.now()
+
+  const minMs = isInitial ? 550 : 380
+  const maxMs = isInitial ? 2200 : page === 'home' ? 1800 : 1100
+
+  isExiting.value = false
+  isVisible.value = true
   document.body.style.overflow = 'hidden'
 
-  // Hard safety ceiling so the splash never blocks slow connections
-  safetyTimer = setTimeout(() => {
-    dismissSplash()
-  }, MAX_WAIT_MS)
+  let dismissed = false
+  const dismiss = () => {
+    if (dismissed || myToken !== runToken) return
+    dismissed = true
 
-  const fontsReady =
-    typeof document !== 'undefined' && 'fonts' in document
-      ? document.fonts.ready.catch(() => undefined)
-      : Promise.resolve()
+    const elapsed = Date.now() - startedAt
+    const remaining = Math.max(0, minMs - elapsed)
 
-  const windowLoaded =
-    document.readyState === 'complete'
-      ? Promise.resolve()
-      : new Promise<void>((resolve) => {
+    hideTimer = setTimeout(() => {
+      if (myToken !== runToken) return
+      isExiting.value = true
+      document.body.style.overflow = ''
+      exitTimer = setTimeout(() => {
+        if (myToken !== runToken) return
+        isVisible.value = false
+      }, 420)
+    }, remaining)
+  }
+
+  // Hard safety cap so slow networks never stall the curtain
+  safetyTimer = setTimeout(dismiss, maxMs)
+
+  const tasks: Promise<unknown>[] = []
+
+  if (isInitial) {
+    if (typeof document !== 'undefined' && 'fonts' in document) {
+      tasks.push(document.fonts.ready.catch(() => undefined))
+    }
+    if (document.readyState !== 'complete') {
+      tasks.push(
+        new Promise<void>((resolve) => {
           window.addEventListener('load', () => resolve(), { once: true })
         })
+      )
+    }
+  }
 
-  // On the Home view, also wait briefly for the first Hero banner image
-  const hash = window.location.hash.replace('#', '').split('/')[0] || ''
-  const isHomeRoute = !hash || hash === 'home'
-
-  const heroReady = isHomeRoute
-    ? new Promise<void>((resolve) => {
+  if (page === 'home') {
+    tasks.push(
+      new Promise<void>((resolve) => {
         if ((window as any).__rccHeroBannerReady) {
           resolve()
           return
         }
         window.addEventListener('hero-banner-ready', () => resolve(), { once: true })
       })
-    : Promise.resolve()
+    )
+  } else {
+    tasks.push(waitForAboveFoldImages(maxMs - 150))
+  }
 
-  Promise.all([fontsReady, windowLoaded, heroReady]).then(() => {
-    dismissSplash()
-  })
+  Promise.all(tasks).then(dismiss)
+}
+
+onMounted(() => {
+  runLoaderCycle(props.currentPage, true)
 })
 
+watch(
+  () => props.currentPage,
+  (newPage, oldPage) => {
+    if (newPage !== oldPage) {
+      if (newPage === 'home') {
+        ;(window as any).__rccHeroBannerReady = false
+      }
+      runLoaderCycle(newPage, false)
+    }
+  }
+)
+
 onUnmounted(() => {
-  if (safetyTimer) clearTimeout(safetyTimer)
-  if (hideTimer) clearTimeout(hideTimer)
+  clearTimers()
   document.body.style.overflow = ''
 })
 </script>
@@ -80,7 +150,7 @@ onUnmounted(() => {
     aria-live="polite"
     aria-label="Cargando Resucitados RCC"
     :class="[
-      'fixed inset-0 z-[120] flex flex-col items-center justify-center bg-gradient-to-b from-[#0e2d2f] via-[#1b4d4f] to-[#0f3133] text-white font-jakarta select-none transition-all duration-500 ease-out',
+      'fixed inset-0 z-[120] flex flex-col items-center justify-center bg-gradient-to-b from-[#0e2d2f] via-[#1b4d4f] to-[#0f3133] text-white font-jakarta select-none transition-all duration-400 ease-out',
       isExiting ? 'opacity-0 scale-[1.02] pointer-events-none' : 'opacity-100 scale-100'
     ]"
   >

@@ -87,8 +87,8 @@ const currentSlug = computed(() => {
 
 <template>
   <div class="min-h-screen bg-background text-on-background font-body-md ethereal-bg flex flex-col">
-    <!-- Initial Branded Splash Loader -->
-    <PageSplashLoader />
+    <!-- Initial & Route Transition Branded Splash Loader -->
+    <PageSplashLoader :currentPage="currentPage" />
 
     <!-- Global Scroll Progress Bar -->
     <ScrollProgressBar />

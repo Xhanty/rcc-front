@@ -176,11 +176,13 @@ const fetchHomeBanners = async () => {
 }
 
 onMounted(() => {
+  ;(window as any).__rccHeroBannerReady = false
   fetchHomeBanners()
 })
 
 onUnmounted(() => {
   stopAutoplay()
+  ;(window as any).__rccHeroBannerReady = false
 })
 
 const scrollToEsencia = () => {
