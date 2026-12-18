@@ -2,6 +2,7 @@
 import { ref, onMounted, onUnmounted, computed } from 'vue'
 
 // Import Global Layout & UI components
+import PageSplashLoader from './components/PageSplashLoader.vue'
 import TopNavBar from './components/TopNavBar.vue'
 import FooterSection from './components/FooterSection.vue'
 import PrayerFab from './components/PrayerFab.vue'
@@ -86,6 +87,9 @@ const currentSlug = computed(() => {
 
 <template>
   <div class="min-h-screen bg-background text-on-background font-body-md ethereal-bg flex flex-col">
+    <!-- Initial Branded Splash Loader -->
+    <PageSplashLoader />
+
     <!-- Global Scroll Progress Bar -->
     <ScrollProgressBar />
 

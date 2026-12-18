@@ -88,8 +88,14 @@ const goToSlide = (index: number) => {
   startAutoplay()
 }
 
+const notifyHeroReady = () => {
+  ;(window as any).__rccHeroBannerReady = true
+  window.dispatchEvent(new CustomEvent('hero-banner-ready'))
+}
+
 const handleSlideLoad = () => {
   isFirstImageLoaded.value = true
+  notifyHeroReady()
 }
 
 const handleSlideError = (key: string) => {
@@ -99,6 +105,7 @@ const handleSlideError = (key: string) => {
   }
   if (validSlides.value.length === 0) {
     isFirstImageLoaded.value = true
+    notifyHeroReady()
   }
 }
 
@@ -162,6 +169,9 @@ const fetchHomeBanners = async () => {
     console.error('Error fetching home banners:', error)
   } finally {
     isLoadingBanners.value = false
+    if (bannerSlides.value.length === 0) {
+      notifyHeroReady()
+    }
   }
 }
 
