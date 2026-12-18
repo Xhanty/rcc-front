@@ -72,7 +72,6 @@ const isTopBarDismissed = ref(false)
 const isReadyToShow = ref(false)
 const brokenImages = ref<Record<number, boolean>>({})
 
-let revealTimer: ReturnType<typeof setTimeout> | null = null
 let popupTimer: ReturnType<typeof setTimeout> | null = null
 
 const primaryAnnouncement = computed<GlobalAnnouncement | null>(
@@ -162,10 +161,8 @@ const fetchAnnouncements = async () => {
       isTopBarDismissed.value = false
     }
 
-    // Gentle entrance after initial splash settles
-    revealTimer = setTimeout(() => {
-      isReadyToShow.value = true
-    }, 900)
+    // Show immediately so it is already in place the instant the Splash Loader lifts
+    isReadyToShow.value = true
 
     // Handle automatic modal_popup once per day per announcement id
     if (first.display_style === 'modal_popup') {
@@ -265,7 +262,6 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
-  if (revealTimer) clearTimeout(revealTimer)
   if (popupTimer) clearTimeout(popupTimer)
   document.body.style.overflow = ''
 })
@@ -332,29 +328,29 @@ onUnmounted(() => {
         isReadyToShow &&
         !isModalOpen
       "
-      class="fixed bottom-6 left-4 sm:left-6 z-[70] max-w-[calc(100vw-6.5rem)]"
+      class="fixed bottom-6 left-3.5 sm:left-6 z-[70] max-w-[calc(100vw-6.5rem)]"
     >
       <transition name="pill-pop" mode="out-in">
-        <!-- EXPANDED FLOATING STORY PILL -->
+        <!-- EXPANDED FLOATING STORY PILL (compact & sleek on mobile, richer on desktop) -->
         <div
           v-if="!isMinimized"
           key="expanded"
-          class="flex items-center gap-2.5 sm:gap-3 bg-[#102e30]/95 backdrop-blur-md text-white pl-2 pr-2.5 py-2 rounded-[9999px] shadow-2xl border max-w-[310px] sm:max-w-[350px]"
+          class="flex items-center gap-2 sm:gap-3 bg-[#102e30]/95 backdrop-blur-md text-white pl-1.5 pr-2 py-1.5 sm:pl-2 sm:pr-2.5 sm:py-2 rounded-[9999px] shadow-2xl border max-w-[235px] sm:max-w-[335px]"
           :class="getTheme(primaryAnnouncement).softBorder"
         >
           <!-- Clickable Story Thumbnail + Title -->
           <button
             type="button"
             @click="openAnnouncementModal(0)"
-            class="flex items-center gap-2.5 sm:gap-3 min-w-0 text-left cursor-pointer group"
+            class="flex items-center gap-2 sm:gap-3 min-w-0 text-left cursor-pointer group"
           >
             <!-- Instagram-Stories Animated Ring around Thumbnail -->
             <div class="relative shrink-0">
               <div
-                class="w-11 h-11 sm:w-12 sm:h-12 rounded-[9999px] p-[2.5px] bg-gradient-to-tr story-ring-spin"
+                class="w-9 h-9 sm:w-12 sm:h-12 rounded-[9999px] p-[2px] sm:p-[2.5px] bg-gradient-to-tr story-ring-spin"
                 :class="getTheme(primaryAnnouncement).ringGradient"
               >
-                <div class="w-full h-full rounded-[9999px] bg-[#102e30] p-[2px] overflow-hidden">
+                <div class="w-full h-full rounded-[9999px] bg-[#102e30] p-[1.5px] sm:p-[2px] overflow-hidden">
                   <img
                     v-if="getImage(primaryAnnouncement)"
                     :src="getImage(primaryAnnouncement)"
@@ -366,29 +362,29 @@ onUnmounted(() => {
                     v-else
                     src="/img/icon.png"
                     alt="Resucitados"
-                    class="w-full h-full object-contain p-1.5 rounded-[9999px]"
+                    class="w-full h-full object-contain p-1 sm:p-1.5 rounded-[9999px]"
                   />
                 </div>
               </div>
               <!-- Subtle live pulse dot -->
               <span
-                class="absolute -top-0.5 -right-0.5 w-3 h-3 rounded-[9999px] ring-2 ring-[#102e30]"
+                class="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-[9999px] ring-2 ring-[#102e30]"
                 :class="getTheme(primaryAnnouncement).dotBg"
               ></span>
             </div>
 
-            <!-- Copy -->
-            <div class="min-w-0 pr-1">
+            <!-- Copy (2 clean lines on mobile, 3 on desktop) -->
+            <div class="min-w-0 pr-0.5 sm:pr-1">
               <span
                 v-if="primaryAnnouncement.badge_label"
-                class="block font-headline text-[9px] font-black uppercase tracking-[0.16em] text-[#f3d078] truncate"
+                class="block font-headline text-[8.5px] sm:text-[9px] font-black uppercase tracking-[0.14em] text-[#f3d078] truncate leading-tight"
               >
                 {{ primaryAnnouncement.badge_label }}
               </span>
-              <span class="block text-xs sm:text-[13px] font-bold text-white group-hover:text-[#f3d078] smooth-transition truncate leading-snug">
+              <span class="block text-[11px] sm:text-[13px] font-bold text-white group-hover:text-[#f3d078] smooth-transition truncate leading-snug">
                 {{ primaryAnnouncement.title }}
               </span>
-              <span class="block text-[10px] text-white/70 leading-none mt-0.5">
+              <span class="hidden sm:block text-[10px] text-white/70 leading-none mt-0.5">
                 Toca para ver{{ announcements.length > 1 ? ` (${announcements.length} anuncios)` : '' }}
               </span>
             </div>
@@ -400,9 +396,9 @@ onUnmounted(() => {
             @click.stop="minimizeFloatingCard"
             aria-label="Minimizar anuncio"
             title="Minimizar"
-            class="w-7 h-7 rounded-[9999px] bg-white/10 hover:bg-white/20 text-white/80 hover:text-white flex items-center justify-center shrink-0 smooth-transition cursor-pointer"
+            class="w-6 h-6 sm:w-7 sm:h-7 rounded-[9999px] bg-white/10 hover:bg-white/20 text-white/80 hover:text-white flex items-center justify-center shrink-0 smooth-transition cursor-pointer"
           >
-            <span class="material-symbols-outlined text-sm">close</span>
+            <span class="material-symbols-outlined text-xs sm:text-sm">close</span>
           </button>
         </div>
 
