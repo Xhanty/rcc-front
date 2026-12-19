@@ -420,17 +420,6 @@ const handleShare = async () => {
                     </template>
                   </div>
                 </div>
-
-                <!-- Quick Share Icon Button -->
-                <button
-                  type="button"
-                  @click="handleShare"
-                  title="Compartir encuentro"
-                  aria-label="Compartir encuentro"
-                  class="w-11 h-11 rounded-2xl bg-white/10 hover:bg-[#d49e35] border border-white/15 hover:border-[#d49e35] text-white hover:text-[#102e30] flex items-center justify-center smooth-transition cursor-pointer active:scale-95 shrink-0"
-                >
-                  <span class="material-symbols-outlined text-xl">share</span>
-                </button>
               </div>
             </div>
           </div>

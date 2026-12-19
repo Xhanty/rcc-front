@@ -103,25 +103,78 @@ const openTermsModal = () => {
   window.dispatchEvent(new CustomEvent('open-terms-modal'))
 }
 
-const getOrCreateVoterToken = (): string => {
+const readVoterTokenCookie = (): string => {
   try {
-    const existing = localStorage.getItem(VOTER_TOKEN_KEY)
-    if (existing) return existing
-
-    const generated =
-      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-        ? crypto.randomUUID()
-        : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
-            const r = (Math.random() * 16) | 0
-            const v = c === 'x' ? r : (r & 0x3) | 0x8
-            return v.toString(16)
-          })
-
-    localStorage.setItem(VOTER_TOKEN_KEY, generated)
-    return generated
+    if (typeof document === 'undefined' || !document.cookie) return ''
+    const prefix = `${VOTER_TOKEN_KEY}=`
+    const parts = document.cookie.split(';')
+    for (const part of parts) {
+      const trimmed = part.trim()
+      if (trimmed.startsWith(prefix)) {
+        return decodeURIComponent(trimmed.slice(prefix.length))
+      }
+    }
   } catch {
-    return `rcc-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
+    // Ignore cookie read errors
   }
+  return ''
+}
+
+const writeVoterTokenCookie = (token: string) => {
+  try {
+    if (typeof document === 'undefined') return
+    const secure = window.location.protocol === 'https:' ? '; Secure' : ''
+    document.cookie = `${VOTER_TOKEN_KEY}=${encodeURIComponent(token)}; path=/; SameSite=Lax; max-age=31536000${secure}`
+  } catch {
+    // Ignore cookie write errors
+  }
+}
+
+const generateVoterToken = (): string => {
+  try {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+      return crypto.randomUUID()
+    }
+  } catch {
+    // Fall through to RFC4122 v4 fallback for older mobile browsers (e.g. iOS < 15.4)
+  }
+
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0
+    const v = c === 'x' ? r : (r & 0x3) | 0x8
+    return v.toString(16)
+  })
+}
+
+const getOrCreateVoterToken = (): string => {
+  let token = ''
+
+  // 1. Read from localStorage first
+  try {
+    token = localStorage.getItem(VOTER_TOKEN_KEY) || ''
+  } catch {
+    token = ''
+  }
+
+  // 2. Fallback to persistent 1-year cookie
+  if (!token) {
+    token = readVoterTokenCookie()
+  }
+
+  // 3. Generate a new token only if missing from both storages
+  if (!token) {
+    token = generateVoterToken()
+  }
+
+  // 4. Synchronize back to both localStorage and cookie
+  try {
+    localStorage.setItem(VOTER_TOKEN_KEY, token)
+  } catch {
+    // Ignore localStorage quota/privacy mode errors
+  }
+  writeVoterTokenCookie(token)
+
+  return token
 }
 
 const getBrowserFingerprint = (): string => {
@@ -382,7 +435,7 @@ const formatPercentage = (pct: number): string => {
 }
 
 const isAllQuestionsVoted = (poll: CommunityPoll): boolean =>
-  poll.questions.length > 0 && poll.questions.every((q) => q.has_voted)
+  poll.has_voted || (poll.questions.length > 0 && poll.questions.every((q) => q.has_voted))
 
 const submitQuestionVote = async (poll: CommunityPoll, question: PollQuestion) => {
   if (question.has_voted || submittingQuestionId.value !== null) return

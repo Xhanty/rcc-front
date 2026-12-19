@@ -2,6 +2,25 @@
 <html lang="es" class="light">
   <head>
     <meta charset="UTF-8">
+    <script>
+      if (window.location.hostname === 'www.resucitadosrcc.com') {
+        try {
+          var existingVoterToken = localStorage.getItem('rcc_voter_token');
+          if (existingVoterToken) {
+            document.cookie =
+              'rcc_voter_token=' +
+              encodeURIComponent(existingVoterToken) +
+              '; domain=.resucitadosrcc.com; path=/; SameSite=Lax; max-age=31536000; Secure';
+          }
+        } catch (e) {}
+        window.location.replace(
+          'https://resucitadosrcc.com' +
+            window.location.pathname +
+            window.location.search +
+            window.location.hash
+        );
+      }
+    </script>
     <link rel="icon" href="/img/icon.png">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Resucitados RCC - Una comunidad de Renovación Carismática Católica que camina bajo la luz de la fe, buscando el encuentro vivo con Jesucristo a través de la alabanza y la fraternidad.">
