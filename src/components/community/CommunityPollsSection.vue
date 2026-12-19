@@ -177,6 +177,59 @@ const getOrCreateVoterToken = (): string => {
   return token
 }
 
+const getWebGlRenderer = (): string => {
+  try {
+    const canvas = document.createElement('canvas')
+    const gl =
+      (canvas.getContext('webgl') || canvas.getContext('experimental-webgl')) as WebGLRenderingContext | null
+    if (!gl) return ''
+    const debugInfo = gl.getExtension('WEBGL_debug_renderer_info')
+    if (debugInfo) {
+      const vendor = String(gl.getParameter(debugInfo.UNMASKED_VENDOR_WEBGL) || '')
+      const renderer = String(gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL) || '')
+      return `${vendor}|${renderer}`.trim()
+    }
+    return String(gl.getParameter(gl.RENDERER) || '')
+  } catch {
+    return ''
+  }
+}
+
+const hashStringHex = (input: string): string => {
+  let h1 = 0xdeadbeef ^ input.length
+  let h2 = 0x41c6ce57 ^ input.length
+  for (let i = 0; i < input.length; i++) {
+    const ch = input.charCodeAt(i)
+    h1 = Math.imul(h1 ^ ch, 2654435761)
+    h2 = Math.imul(h2 ^ ch, 1597334677)
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909)
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909)
+  return `hw-${(h2 >>> 0).toString(16).padStart(8, '0')}${(h1 >>> 0).toString(16).padStart(8, '0')}`
+}
+
+// Browser-independent hardware fingerprint (stays identical across WhatsApp WebView, Chrome & Incognito on the same device)
+const getHardwareFingerprint = (): string => {
+  try {
+    const sw = typeof window !== 'undefined' && window.screen ? window.screen.width : 0
+    const sh = typeof window !== 'undefined' && window.screen ? window.screen.height : 0
+    const normalizedScreen = `${Math.min(sw, sh)}x${Math.max(sw, sh)}`
+    const dpr = typeof window !== 'undefined' ? Number(window.devicePixelRatio || 1).toFixed(2) : '1'
+    const depth = typeof window !== 'undefined' && window.screen ? window.screen.colorDepth || 0 : 0
+    const cores = navigator.hardwareConcurrency || 0
+    const memory = (navigator as any).deviceMemory || 0
+    const touch = navigator.maxTouchPoints || 0
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''
+    const lang = (navigator.language || '').split('-')[0] || ''
+    const gpu = getWebGlRenderer()
+
+    const raw = [normalizedScreen, dpr, depth, cores, memory, touch, tz, lang, gpu].join('|')
+    return hashStringHex(raw)
+  } catch {
+    return ''
+  }
+}
+
 const getBrowserFingerprint = (): string => {
   try {
     const ua = navigator.userAgent || ''
@@ -194,6 +247,7 @@ const getBrowserFingerprint = (): string => {
 
 const voterToken = ref('')
 const voterFingerprint = ref('')
+const deviceFingerprint = ref('')
 const brokenOptionPhotos = ref<Record<number, boolean>>({})
 const brokenBanners = ref<Record<number, boolean>>({})
 
@@ -303,6 +357,9 @@ const fetchPolls = async (silent = false) => {
     if (voterFingerprint.value) {
       headers['X-VOTER-FINGERPRINT'] = voterFingerprint.value
     }
+    if (deviceFingerprint.value) {
+      headers['X-DEVICE-FINGERPRINT'] = deviceFingerprint.value
+    }
 
     const response = await fetch(url, {
       method: 'GET',
@@ -339,6 +396,7 @@ const fetchPolls = async (silent = false) => {
 onMounted(() => {
   voterToken.value = getOrCreateVoterToken()
   voterFingerprint.value = getBrowserFingerprint()
+  deviceFingerprint.value = getHardwareFingerprint()
   fetchPolls()
 })
 
@@ -462,7 +520,8 @@ const submitQuestionVote = async (poll: CommunityPoll, question: PollQuestion) =
       body: JSON.stringify({
         option_id: chosenId,
         voter_token: voterToken.value,
-        fingerprint: voterFingerprint.value
+        fingerprint: voterFingerprint.value,
+        hardware_fingerprint: deviceFingerprint.value
       })
     })
 
@@ -812,7 +871,8 @@ const submitVote = async (poll: CommunityPoll) => {
       body: JSON.stringify({
         option_id: chosenId,
         voter_token: voterToken.value,
-        fingerprint: voterFingerprint.value
+        fingerprint: voterFingerprint.value,
+        hardware_fingerprint: deviceFingerprint.value
       })
     })
 
